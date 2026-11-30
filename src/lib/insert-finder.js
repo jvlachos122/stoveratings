@@ -377,18 +377,24 @@ export function insertFinderSentences(stoves, snapshotDate) {
   ];
 }
 
+function subtypeLists(words) {
+  const lists = [];
+  if (words.length) lists.push(joinAnd(words));
+  if (words.includes("hybrid") && words.length > 2) lists.push(joinAnd(words.filter((word) => word !== "hybrid")));
+  return lists;
+}
+
 export function insertListTitle(stoves) {
   const rows = currentInsertRows(stoves);
   const count = new Set(rows.map((row) => row.stove?.id).filter(Boolean)).size;
   const words = SUBTYPE_WORDS.filter(([subtype]) => rows.some((row) => row.test?.subtype === subtype)).map(([, word]) => word);
-  const list = joinAnd(words);
   const n = formatCount(count);
-  const candidates = [
-    list ? `${INSERT_H1}: ${n} EPA-certified, ${list}` : `${INSERT_H1}: ${n} EPA-certified`,
-    list ? `${INSERT_H1}: ${n} certified, ${list}` : `${INSERT_H1}: ${n} certified`,
-    `${INSERT_H1}: ${n} EPA-certified`,
-    INSERT_H1,
-  ];
+  const candidates = [`${INSERT_H1}: ${n} EPA-certified`, `${INSERT_H1}: ${n} certified`];
+  for (const list of subtypeLists(words)) {
+    candidates.unshift(`${INSERT_H1}: ${n} certified, ${list}`);
+    candidates.unshift(`${INSERT_H1}: ${n} EPA-certified, ${list}`);
+  }
+  candidates.push(INSERT_H1);
   return candidates.find((title) => title.length <= INSERT_TITLE_LIMIT) || pageTitle(INSERT_H1, INSERT_TITLE_LIMIT);
 }
 
