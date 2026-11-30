@@ -1,10 +1,12 @@
 // Currently certified wood-stove insert rows from the committed catalog.
 // EPA's export has no insert field. This module does not fetch EPA.
-import { formatCount, formatNumber, btuRange } from "./format.js";
+import { formatCount, formatNumber, btuRange, pageTitle } from "./format.js";
 import { inserts } from "./lists.js";
 
 export const BLANK_SUBTYPE = "__blank__";
 export const DEFAULT_SORT = "emission-asc";
+export const INSERT_H1 = "Wood stove inserts";
+export const INSERT_TITLE_LIMIT = 65;
 
 const SUBTYPE_LABELS = {
   "Catalytic Stove": "Catalytic",
@@ -367,11 +369,27 @@ export function insertFinderSentences(stoves, snapshotDate) {
     const rowNoun = rows.length === 1 ? "row" : "rows";
     first = `EPA lists ${formatCount(lines)} currently certified wood-stove ${lineNoun} and ${formatCount(rows.length)} currently certified ${rowNoun} whose model names indicate an insert ${dated}: ${splitClause(rows)}.`;
   }
+  if (first) first = `Wood stove inserts: ${first}`;
   return [
     first,
     coverageSentence(fieldCoverage(rows)),
     `Source: EPA Certified Wood Heater Database, snapshot ${snapshotDate}, which has no insert field.`,
   ];
+}
+
+export function insertListTitle(stoves) {
+  const rows = currentInsertRows(stoves);
+  const count = new Set(rows.map((row) => row.stove?.id).filter(Boolean)).size;
+  const words = SUBTYPE_WORDS.filter(([subtype]) => rows.some((row) => row.test?.subtype === subtype)).map(([, word]) => word);
+  const list = joinAnd(words);
+  const n = formatCount(count);
+  const candidates = [
+    list ? `${INSERT_H1}: ${n} EPA-certified, ${list}` : `${INSERT_H1}: ${n} EPA-certified`,
+    list ? `${INSERT_H1}: ${n} certified, ${list}` : `${INSERT_H1}: ${n} certified`,
+    `${INSERT_H1}: ${n} EPA-certified`,
+    INSERT_H1,
+  ];
+  return candidates.find((title) => title.length <= INSERT_TITLE_LIMIT) || pageTitle(INSERT_H1, INSERT_TITLE_LIMIT);
 }
 
 export function filterHelp(flags) {

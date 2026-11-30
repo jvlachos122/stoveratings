@@ -359,13 +359,48 @@ export function brandHubRowView(row, bareEmission = false) {
     firebox: fireboxText(stove),
     subtype: subtypeText(flat.subtype),
     fuel: stove.fuel || "Not listed",
+    typeLabel: brandTypeLabel(stove),
+    certifiedDate: "Not listed",
     attrs: rowAttributes(flat),
   };
 }
 
-export function brandHubCaption(name, mode = BRAND_HUB_SORT) {
+export function brandHubCaption(name, mode = BRAND_HUB_SORT, status = "") {
   const found = SORT_MODES.find((item) => item.value === mode) || SORT_MODES.find((item) => item.value === BRAND_HUB_SORT);
+  if (status === "current") return `Currently certified ${name} models, ${found.caption}`;
+  if (status === "previous") return `Previously certified ${name} models, ${found.caption}`;
   return `${name} model lines, ${found.caption}`;
+}
+
+export function brandShowsManufacturer(lines) {
+  const makers = new Map();
+  for (const stove of lines || []) {
+    const model = String(stove?.model || "");
+    if (!makers.has(model)) makers.set(model, new Set());
+    makers.get(model).add(String(stove?.manufacturer || ""));
+  }
+  for (const set of makers.values()) {
+    if (set.size > 1) return true;
+  }
+  return false;
+}
+
+export function brandTypeLabel(stove) {
+  const pellet = stove?.type === "Pellet Stove";
+  const subtype = stove?.subtype === "Catalytic Stove"
+    ? "Catalytic"
+    : stove?.subtype === "Non-Catalytic Stove"
+      ? "Non-catalytic"
+      : stove?.subtype === "Hybrid"
+        ? "Hybrid"
+        : "";
+  if (pellet && subtype) return `${subtype} pellet`;
+  if (pellet) return "Pellet";
+  if (subtype) return subtype;
+  if (stove?.type === "Hydronic Heater") return "Hydronic";
+  if (stove?.type === "Forced Air Furnace") return "Furnace";
+  if (stove?.type === "Wood Stove") return "Wood";
+  return stove?.type || "Not listed";
 }
 
 export function brandHubStatusText(shown, total, unreported = 0) {
@@ -378,9 +413,14 @@ export function brandHubStatusText(shown, total, unreported = 0) {
   return `${base} ${formatCount(unreported)} ${extra} under Not listed because a filtered field is blank.`;
 }
 
-export function brandHubFilterHelp(flags) {
-  const parts = ["The table lists every model line on this hub. Filters narrow it in your browser."];
-  parts.push("Certification status is currently certified or previously certified.");
+export function brandHubFilterHelp(flags, status = "") {
+  const scope = status === "current"
+    ? "The table lists the currently certified model lines on this hub."
+    : status === "previous"
+      ? "The table lists the previously certified model lines on this hub."
+      : "The table lists every model line on this hub.";
+  const parts = [`${scope} Filters narrow it in your browser.`];
+  if (!status) parts.push("Certification status is currently certified or previously certified.");
   if (flags?.heat) parts.push("Heat output matches when the listed range overlaps the minimum and maximum.");
   if (flags?.firebox) parts.push("Firebox volume matches when the listed cubic feet are inside the minimum and maximum, including the ends.");
   if (flags?.subtype) parts.push("Subtype is the EPA subtype cell, not a word in the model name.");

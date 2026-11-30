@@ -5,6 +5,7 @@ import SmallWoodTable from "../components/SmallWoodTable.astro";
 import Base from "../layouts/Base.astro";
 import { catalog } from "../lib/catalog.js";
 import { metaDescription } from "../lib/format.js";
+import { SMALL_WOOD_H1, TINY_HOUSE_H2, smallWoodLead, smallWoodTitle, tinyHouseParagraph } from "../lib/small-wood-page.js";
 import { articleLd, faqLd } from "../lib/schema.js";
 import {
   SIZING_CAVEAT,
@@ -21,17 +22,22 @@ import {
 
 const date = catalog.meta.snapshotDate;
 const groups = splitSmallWoodRows(catalog.stoves);
-const sentences = smallWoodSentences(catalog.stoves, date);
+const baseSentences = smallWoodSentences(catalog.stoves, date);
+const sentences = [smallWoodLead(catalog.stoves, date), ...baseSentences.slice(1)];
+const title = smallWoodTitle(catalog.stoves);
+const tinyHouse = tinyHouseParagraph(catalog.stoves);
 const faqs = smallWoodFaqs(catalog.stoves, date);
 const notes = smallWoodNotes(catalog.stoves, date);
 const description = metaDescription(sentences);
 const historyLead = previousLead(catalog.stoves);
 ---
 
-<Base title="Small wood stoves" description={description} breadcrumbs={[{ href: "/", label: "Home" }, { href: "/small-wood-stoves/", label: "Small wood stoves" }]} jsonLd={[articleLd("Wood stoves with a listed firebox of 1 cubic foot or less", description, "/small-wood-stoves/", date), faqLd(faqs)]}>
+<Base title={title} description={description} breadcrumbs={[{ href: "/", label: "Home" }, { href: "/small-wood-stoves/", label: "Small wood stoves" }]} jsonLd={[articleLd(SMALL_WOOD_H1, description, "/small-wood-stoves/", date), faqLd(faqs)]}>
   <div class="wrap">
-    <h1>Wood stoves with a listed firebox of 1 cubic foot or less</h1>
+    <h1>{SMALL_WOOD_H1}</h1>
     <Answer sentences={sentences} />
+    <h2>{TINY_HOUSE_H2}</h2>
+    <p>{tinyHouse}</p>
     <p>
       {pelletExclusionSentence(catalog.stoves, date)}
       {" "}
@@ -45,14 +51,14 @@ const historyLead = previousLead(catalog.stoves);
       The <a href="/tools/stove-size-calculator/">stove size calculator</a> compares a planning BTU/hr range with the heat output EPA listed.
       The <a href="/tools/firebox-log-length/">firebox and log length</a> page does not turn this volume into a piece length.
     </p>
-    <h2>Currently certified</h2>
+    <h2>Currently certified small wood stoves</h2>
     <p>{currentTableLead()}</p>
     {groups.current.length ? (
       <SmallWoodTable rows={groups.current} caption={currentCaption()} />
     ) : (
       <p>EPA lists no currently certified wood-stove row with a firebox volume in this range.</p>
     )}
-    <h2>Not currently certified</h2>
+    <h2>Small wood stoves not currently certified</h2>
     <p>{historyLead}</p>
     {groups.previous.length ? (
       <SmallWoodTable rows={groups.previous} caption={previousCaption()} />

@@ -3,7 +3,7 @@
 import { brandAnswer } from "./brand-copy.js";
 import { countNoun, formatCount, formatNumber, metaDescription, pageTitle } from "./format.js";
 
-export const BRAND_TITLE_LIMIT = 60;
+export const BRAND_TITLE_LIMIT = 65;
 
 function joinList(items) {
   if (items.length <= 1) return items[0] || "";
@@ -68,8 +68,53 @@ export function splitPhrase(split) {
   return joinList(parts);
 }
 
-function factsSentence(facts) {
-  const split = splitPhrase(facts.split);
+export function technologyCounts(lines) {
+  const counts = {
+    catalytic: 0,
+    nonCatalytic: 0,
+    hybrid: 0,
+    pellet: 0,
+    hydronic: 0,
+    furnace: 0,
+    woodUnspecified: 0,
+    other: 0,
+  };
+  for (const stove of lines || []) {
+    if (stove.type === "Pellet Stove") counts.pellet += 1;
+    else if (stove.type === "Hydronic Heater") counts.hydronic += 1;
+    else if (stove.type === "Forced Air Furnace") counts.furnace += 1;
+    else if (stove.subtype === "Catalytic Stove") counts.catalytic += 1;
+    else if (stove.subtype === "Non-Catalytic Stove") counts.nonCatalytic += 1;
+    else if (stove.subtype === "Hybrid") counts.hybrid += 1;
+    else if (stove.type === "Wood Stove") counts.woodUnspecified += 1;
+    else counts.other += 1;
+  }
+  return counts;
+}
+
+export function technologyPhrase(counts) {
+  const parts = [];
+  const add = (count, singular, plural = `${singular}s`) => {
+    if (count) parts.push(countNoun(count, singular, plural));
+  };
+  add(counts.catalytic, "catalytic model line", "catalytic model lines");
+  add(counts.nonCatalytic, "non-catalytic model line", "non-catalytic model lines");
+  add(counts.hybrid, "hybrid model line", "hybrid model lines");
+  add(counts.pellet, "pellet stove", "pellet stoves");
+  add(counts.woodUnspecified, "wood stove with no subtype listed by EPA", "wood stoves with no subtype listed by EPA");
+  add(counts.hydronic, "hydronic heater", "hydronic heaters");
+  add(counts.furnace, "forced-air furnace", "forced-air furnaces");
+  add(counts.other, "other heater", "other heaters");
+  return joinList(parts);
+}
+
+function scopeLines(lines, facts) {
+  const current = (lines || []).filter((stove) => stove.current);
+  return facts.historicalOnly ? lines || [] : current;
+}
+
+function factsSentence(lines, facts) {
+  const split = technologyPhrase(technologyCounts(scopeLines(lines, facts))) || "not classified";
   if (facts.historicalOnly) {
     return `No currently certified model line is listed, so a lowest g/hr and a highest HHV efficiency are not listed, and the previously certified model lines are ${split}.`;
   }
@@ -82,14 +127,72 @@ function factsSentence(facts) {
   return `Among currently certified model lines, ${ghr}, ${efficiency}, and the lines are ${split}.`;
 }
 
-export function brandHubAnswer(brand, lines, snapshotDate) {
-  const base = brandAnswer(brand, lines, snapshotDate);
-  return [base[0], factsSentence(brandHubFacts(lines)), base[1]];
+function titleNoun(facts) {
+  const extra = facts.split.hydronic + facts.split.furnace + facts.split.other;
+  if (!extra && facts.split.wood > 0 && facts.split.pellet > 0) return "wood and pellet stoves";
+  if (!extra && facts.split.wood > 0 && facts.split.pellet === 0) return "wood stoves";
+  if (!extra && facts.split.pellet > 0 && facts.split.wood === 0) return "pellet stoves";
+  if (facts.roomStoves) return "stoves";
+  return facts.current === 1 ? "model line" : "model lines";
 }
 
-function titleNoun(count, roomStoves) {
-  if (roomStoves) return count === 1 ? "stove" : "stoves";
-  return count === 1 ? "model line" : "model lines";
+function titleHeads(name, noun) {
+  const heads = [];
+  if (!noun.startsWith("model")) heads.push(`${name} ${noun}`);
+  if (noun === "wood and pellet stoves") heads.push(`${name} stoves`);
+  heads.push(name);
+  return heads;
+}
+
+function exactTitle(head, rests) {
+  for (const rest of rests) {
+    const full = `${head}: ${rest}`;
+    if (full.length <= BRAND_TITLE_LIMIT) return full;
+  }
+  return "";
+}
+
+export function brandHubAnswer(brand, lines, snapshotDate) {
+  const base = brandAnswer(brand, lines, snapshotDate);
+  return [base[0], factsSentence(lines, brandHubFacts(lines)), base[1]];
+}
+
+export function brandHubH1(brand, lines) {
+  const noun = titleNoun(brandHubFacts(lines));
+  if (noun.startsWith("model")) return brand.name;
+  return `${brand.name} ${noun}`;
+}
+
+function median(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const count = sorted.length;
+  if (!count) return null;
+  const mid = Math.floor(count / 2);
+  if (count % 2) return sorted[mid];
+  return (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+export function brandHubComparisons(lines, allStoves) {
+  const current = (lines || []).filter((stove) => stove.current);
+  const sentences = [];
+  if (current.length) {
+    const catalytic = current.filter((stove) => stove.subtype === "Catalytic Stove").length;
+    sentences.push(
+      `${formatCount(catalytic)} of ${formatCount(current.length)} currently certified model lines are catalytic.`,
+    );
+  }
+  const brandWood = current.filter((stove) => stove.type === "Wood Stove" && stove.emission != null && stove.emissionUnit === "g/hr");
+  const allWood = (allStoves || []).filter(
+    (stove) => stove.current && stove.type === "Wood Stove" && stove.emission != null && stove.emissionUnit === "g/hr",
+  );
+  if (brandWood.length && allWood.length) {
+    const brandMedian = median(brandWood.map((stove) => stove.emission));
+    const allMedian = median(allWood.map((stove) => stove.emission));
+    sentences.push(
+      `The median emission rate of this hub's ${formatCount(brandWood.length)} currently certified wood-stove model lines with a listed g/hr figure is ${formatNumber(brandMedian, 3)} g/hr. The median for all ${formatCount(allWood.length)} currently certified wood-stove model lines with a listed g/hr figure is ${formatNumber(allMedian, 3)} g/hr.`,
+    );
+  }
+  return sentences;
 }
 
 function shortenName(name, room) {
@@ -121,26 +224,35 @@ export function brandHubTitle(brand, lines) {
       "none currently certified",
     ]);
   }
-  const noun = titleNoun(facts.current, facts.roomStoves);
+  const noun = titleNoun(facts);
   const count = formatCount(facts.current);
+  const certifiedWord = noun.startsWith("model") ? noun : facts.current === 1 ? "model" : "models";
+  const heads = titleHeads(name, noun);
+  let rests;
   if (facts.lowest) {
     const rate = formatNumber(facts.lowest.value, 3);
-    return fitTitle(name, [
-      `${count} EPA-certified ${noun}, lowest ${rate} g/hr`,
+    rests = [
+      `${count} EPA-certified ${certifiedWord}, lowest ${rate} g/hr`,
+      `${count} EPA-certified, lowest ${rate} g/hr`,
       `${count} certified, lowest ${rate} g/hr`,
-    ]);
-  }
-  if (facts.highest) {
+    ];
+  } else if (facts.highest) {
     const efficiency = formatNumber(facts.highest.value, 2);
-    return fitTitle(name, [
-      `${count} EPA-certified ${noun}, ${efficiency}% HHV`,
+    rests = [
+      `${count} EPA-certified ${certifiedWord}, ${efficiency}% HHV`,
       `${count} certified, ${efficiency}% HHV`,
-    ]);
+    ];
+  } else {
+    rests = [
+      `${count} EPA-certified ${certifiedWord}, g/hr not listed`,
+      `${count} certified, g/hr not listed`,
+    ];
   }
-  return fitTitle(name, [
-    `${count} EPA-certified ${noun}, g/hr not listed`,
-    `${count} certified, g/hr not listed`,
-  ]);
+  for (const head of heads) {
+    const exact = exactTitle(head, rests);
+    if (exact) return exact;
+  }
+  return fitTitle(heads[0], rests);
 }
 
 function metricSentence(facts) {

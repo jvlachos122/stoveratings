@@ -22,7 +22,8 @@ import {
 import { excludedEmission, rankByEmission } from "./lists.js";
 
 export const EMISSION_SORT = "emission-asc";
-export const EMISSION_TITLE_LIMIT = 60;
+export const EMISSION_TITLE_LIMIT = 65;
+export const EMISSION_H1 = "Cleanest-burning wood stoves";
 export const EMISSION_LEAD_SLOTS = 3;
 
 export { efficiencyStatusText as emissionStatusText, placeEfficiencyRow as placeEmissionRow };
@@ -132,13 +133,14 @@ function lowestListed(rows) {
 
 export function emissionListTitle(rows) {
   const lowest = lowestListed(rows);
-  if (!lowest) return "Wood stoves by emission rate";
+  if (!lowest) return EMISSION_H1;
   const figure = `${formatNumber(lowest.emission, 3)} ${emissionUnitShort(lowest.unit) || lowest.unit}`;
   const count = formatCount(lowest.count);
   const candidates = [
+    `Cleanest-burning wood stoves: ${count} listed, lowest ${figure}`,
+    `Cleanest-burning wood stoves, lowest ${figure}`,
     `${count} certified wood stoves, lowest ${figure}`,
-    `${count} wood stoves, lowest ${figure}`,
-    `Lowest ${figure}, ${count} listed`,
+    EMISSION_H1,
   ];
   const fit = candidates.find((title) => title.length <= EMISSION_TITLE_LIMIT);
   return fit || pageTitle(candidates.at(-1), EMISSION_TITLE_LIMIT);
@@ -187,7 +189,7 @@ function leadSentence(rows, snapshotDate) {
   const lineWord = count === 1 ? "model line" : "model lines";
   const listed = `${formatCount(count)} currently certified wood-stove ${lineWord}`;
   const rates = groups.length === 1 ? "rate is" : "rates are";
-  return `Among ${listed} in the snapshot dated ${snapshotDate}, the lowest published emission ${rates} ${joinAnd(groups.map(groupPhrase))}.`;
+  return `Cleanest-burning wood stoves: among ${listed} in the snapshot dated ${snapshotDate}, the lowest published emission ${rates} ${joinAnd(groups.map(groupPhrase))}.`;
 }
 
 function excludedBit(excluded, listed) {
@@ -213,7 +215,7 @@ export function emissionFinderSentences(stoves, snapshotDate) {
   const excluded = excludedEmission(stoves, "Wood Stove");
   if (!rows.length) {
     return [
-      `EPA lists no currently certified wood-stove model line with an emission rate in the snapshot dated ${snapshotDate}.`,
+      `Cleanest-burning wood stoves: EPA lists no currently certified wood-stove model line with an emission rate in the snapshot dated ${snapshotDate}.`,
       `${coverageSentence(rows, excluded)}`,
     ];
   }

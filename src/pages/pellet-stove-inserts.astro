@@ -7,6 +7,7 @@ import { insertDataNotes } from "../lib/answers.js";
 import { catalog } from "../lib/catalog.js";
 import { metaDescription } from "../lib/format.js";
 import { inserts } from "../lib/lists.js";
+import { PELLET_INSERT_H1, pelletInsertSentences, pelletInsertTitle } from "../lib/pellet-insert-copy.js";
 import { articleLd } from "../lib/schema.js";
 
 const groups = inserts(catalog.stoves, "Pellet Stove");
@@ -17,22 +18,19 @@ const previousRows = [...groups.current, ...groups.previous].reduce(
   (sum, stove) => sum + stove.tests.filter((test) => !test.current).length,
   0,
 );
-const sentences = [
-  `EPA lists ${groups.current.length} currently certified pellet-stove model lines and ${groups.previous.length} previously certified pellet-stove model lines whose names indicate an insert.`,
-  "EPA's export has no insert field. The label on each row is name indicates insert, based on the model name.",
-  `Source: EPA Certified Wood Heater Database, snapshot ${date}.`,
-];
+const sentences = pelletInsertSentences(groups, date);
+const title = pelletInsertTitle(groups.current);
 const description = metaDescription(sentences);
 ---
 
-<Base title="Pellet stove inserts in EPA model names" description={description} breadcrumbs={[{ href: "/", label: "Home" }, { href: "/pellet-stove-inserts/", label: "Pellet inserts" }]} jsonLd={[articleLd("Pellet stove inserts indicated by EPA model names", description, "/pellet-stove-inserts/", date)]}>
+<Base title={title} description={description} breadcrumbs={[{ href: "/", label: "Home" }, { href: "/pellet-stove-inserts/", label: "Pellet stove inserts" }]} jsonLd={[articleLd(PELLET_INSERT_H1, description, "/pellet-stove-inserts/", date)]}>
   <div class="wrap">
-    <h1>Pellet stove inserts named in the EPA list</h1>
+    <h1>{PELLET_INSERT_H1}</h1>
     <Answer sentences={sentences} />
     <p>These {lines} model lines cover {currentRows} currently certified EPA rows and {previousRows} previously certified EPA rows. Wood-stove names are on <a href="/wood-stove-inserts/">wood stove inserts</a>.</p>
     <Sections sections={[
-      { heading: "Currently certified", stoves: groups.current, caption: "Currently certified pellet-stove model lines whose names indicate an insert" },
-      { heading: "Previously certified", stoves: groups.previous, caption: "Previously certified pellet-stove model lines whose names indicate an insert" },
+      { heading: "Currently certified pellet stove inserts", stoves: groups.current, caption: "Currently certified pellet-stove model lines whose names indicate an insert" },
+      { heading: "Previously certified pellet stove inserts", stoves: groups.previous, caption: "Previously certified pellet-stove model lines whose names indicate an insert" },
     ]} />
     <DataNote items={insertDataNotes} />
   </div>

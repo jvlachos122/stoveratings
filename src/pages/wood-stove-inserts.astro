@@ -10,11 +10,13 @@ import { insertDataNotes } from "../lib/answers.js";
 import { catalog } from "../lib/catalog.js";
 import { metaDescription } from "../lib/format.js";
 import {
+  INSERT_H1,
   currentInsertRows,
   emissionHeader,
   filterFlags,
   insertFinderNotes,
   insertFinderSentences,
+  insertListTitle,
   previousSectionLead,
 } from "../lib/insert-finder.js";
 import { inserts } from "../lib/lists.js";
@@ -27,12 +29,13 @@ const flags = filterFlags(rows);
 const sentences = insertFinderSentences(catalog.stoves, date);
 const notes = [...insertDataNotes, ...insertFinderNotes(catalog.stoves)];
 const description = metaDescription(sentences);
+const title = insertListTitle(catalog.stoves);
 const lead = previousSectionLead(catalog.stoves);
 ---
 
-<Base title="Wood stove inserts in EPA model names" description={description} breadcrumbs={[{ href: "/", label: "Home" }, { href: "/wood-stove-inserts/", label: "Wood inserts" }]} jsonLd={[articleLd("Wood stove inserts indicated by EPA model names", description, "/wood-stove-inserts/", date), webAppLd("Wood stove insert finder", description, "/wood-stove-inserts/")]}>
+<Base title={title} description={description} breadcrumbs={[{ href: "/", label: "Home" }, { href: "/wood-stove-inserts/", label: "Wood stove inserts" }]} jsonLd={[articleLd(INSERT_H1, description, "/wood-stove-inserts/", date), webAppLd("Wood stove insert finder", description, "/wood-stove-inserts/")]}>
   <div class="wrap">
-    <h1>Wood stove inserts named in the EPA list</h1>
+    <h1>{INSERT_H1}</h1>
     <Answer sentences={sentences} />
     <p>
       The <a href="/tools/stove-size-calculator/">stove size calculator</a> compares a planning BTU/hr range with the heat output EPA listed.
@@ -41,7 +44,7 @@ const lead = previousSectionLead(catalog.stoves);
     <InsertFinder rows={rows} flags={flags} emissionLabel={emissionHeader(rows)} />
     <p>{lead} Pellet names are on <a href="/pellet-stove-inserts/">pellet stove inserts</a>.</p>
     <Sections sections={[
-      { heading: "Previously certified", stoves: groups.previous, caption: "Previously certified wood-stove model lines whose names indicate an insert" },
+      { heading: "Previously certified wood stove inserts", stoves: groups.previous, caption: "Previously certified wood-stove model lines whose names indicate an insert" },
     ]} />
     <DataNote items={notes} />
     <LogoxNote path="/wood-stove-inserts/" />

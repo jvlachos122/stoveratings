@@ -1,10 +1,10 @@
 ---
-import Answer from "../components/Answer.astro";
 import DataNote from "../components/DataNote.astro";
 import EmissionFinder from "../components/EmissionFinder.astro";
 import Base from "../layouts/Base.astro";
 import { catalog } from "../lib/catalog.js";
 import {
+  EMISSION_H1,
   emissionFinderSentences,
   emissionFlags,
   emissionListNotes,
@@ -24,10 +24,22 @@ const title = emissionListTitle(rows);
 const toolName = "Wood stove emission rate filters";
 ---
 
-<Base title={title} description={description} breadcrumbs={[{ href: "/", label: "Home" }, { href: "/cleanest-burning-wood-stoves/", label: "Lowest emission rates" }]} jsonLd={[articleLd("Wood stoves ordered by EPA emission rate", description, "/cleanest-burning-wood-stoves/", date), webAppLd(toolName, description, "/cleanest-burning-wood-stoves/")]}>
+<Base title={title} description={description} breadcrumbs={[{ href: "/", label: "Home" }, { href: "/cleanest-burning-wood-stoves/", label: "Cleanest-burning wood stoves" }]} jsonLd={[articleLd(EMISSION_H1, description, "/cleanest-burning-wood-stoves/", date), webAppLd(toolName, description, "/cleanest-burning-wood-stoves/")]}>
   <div class="wrap">
-    <h1>Wood stoves with the lowest EPA emission rates</h1>
-    <Answer sentences={sentences} />
+    <h1>{EMISSION_H1}</h1>
+    <div class="answer">
+      {sentences.map((sentence, index) => (
+        index === sentences.length - 1 ? (
+          <p>
+            {sentence}
+            {" "}
+            HHV efficiency is listed on <a href="/most-efficient-wood-stoves/">high efficiency wood stoves</a>.
+          </p>
+        ) : (
+          <p>{sentence}</p>
+        )
+      ))}
+    </div>
     <p>
       <a href="/tools/stove-size-calculator/">Fits my space</a>
       compares a planning BTU/hr range with the heat output EPA listed.

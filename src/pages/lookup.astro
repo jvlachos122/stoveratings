@@ -1,9 +1,9 @@
 ---
-import Answer from "../components/Answer.astro";
 import DataNote from "../components/DataNote.astro";
 import Base from "../layouts/Base.astro";
 import { catalog } from "../lib/catalog.js";
 import { formatCount, metaDescription, shortModel, statusLabel } from "../lib/format.js";
+import { LOOKUP_H1, LOOKUP_TITLE, lookupCountSentence } from "../lib/lookup-copy.js";
 import { buildModelNumberIndex } from "../lib/model-number-aliases.js";
 import { aliasSentences, selectRetailAliases } from "../lib/retail-aliases.js";
 import { webAppLd } from "../lib/schema.js";
@@ -18,11 +18,12 @@ const sentences = [
   "EPA publishes a model line, often with several retail names in one cell. A name or model number that is not in that cell will not match, even if a dealer sells it.",
   `Source: EPA Certified Wood Heater Database, snapshot ${catalog.meta.snapshotDate}.`,
 ];
-const description = metaDescription(sentences);
+const countSentence = lookupCountSentence(catalog.stoves);
+const description = metaDescription([countSentence, ...sentences]);
 ---
 
 <Base
-  title="Is my stove EPA certified?"
+  title={LOOKUP_TITLE}
   description={description}
   breadcrumbs={[
     { href: "/", label: "Home" },
@@ -31,8 +32,19 @@ const description = metaDescription(sentences);
   jsonLd={[webAppLd("Stove certification lookup", description, "/lookup/")]}
 >
   <div class="wrap">
-    <h1>Is my stove EPA certified?</h1>
-    <Answer sentences={sentences} />
+    <h1>{LOOKUP_H1}</h1>
+    <div class="answer">
+      <p>
+        {countSentence}
+        {" "}
+        Full lists:
+        <a href="/catalytic-wood-stoves/">catalytic wood stoves</a>,
+        <a href="/non-catalytic-wood-stoves/">non-catalytic wood stoves</a>,
+        <a href="/hybrid-wood-stoves/">hybrid wood stoves</a>,
+        and <a href="/pellet-stoves/">pellet stoves</a>.
+      </p>
+      {sentences.map((sentence) => <p>{sentence}</p>)}
+    </div>
     <label>Stove name
       <input id="lookup-q" type="search" placeholder="Escape 1500, HP21, Ashford">
     </label>

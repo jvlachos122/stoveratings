@@ -7,6 +7,24 @@ import {
   placeBrandRow,
 } from "./brand-hub-table.js";
 
+export const BRAND_HUB_PREVIOUS_IDS = {
+  form: "brand-hub-previous-finder",
+  body: "brand-hub-previous-rows",
+  table: "brand-hub-previous-table",
+  status: "brand-hub-previous-status",
+  empty: "brand-hub-previous-empty",
+  caption: "brand-hub-previous-caption",
+  sort: "brand-hub-previous-sort",
+  subtype: "brand-hub-previous-subtype",
+  heatMin: "brand-hub-previous-heat-min",
+  heatMax: "brand-hub-previous-heat-max",
+  fireboxMin: "brand-hub-previous-firebox-min",
+  fireboxMax: "brand-hub-previous-firebox-max",
+  certification: "brand-hub-previous-certification",
+  unreportedBody: "brand-hub-previous-unreported-rows",
+  unreportedSection: "brand-hub-previous-unreported",
+};
+
 const IDS = {
   form: "brand-hub-finder",
   body: "brand-hub-finder-rows",
@@ -63,29 +81,29 @@ function syncAria(table, mode) {
   }
 }
 
-export function mountBrandHubTable(doc) {
-  const form = doc.getElementById(IDS.form);
-  const body = doc.getElementById(IDS.body);
-  const table = doc.getElementById(IDS.table);
-  const status = doc.getElementById(IDS.status);
-  const empty = doc.getElementById(IDS.empty);
-  const caption = doc.getElementById(IDS.caption);
-  const sort = doc.getElementById(IDS.sort);
+export function mountBrandHubTable(doc, ids = IDS) {
+  const form = doc.getElementById(ids.form);
+  const body = doc.getElementById(ids.body);
+  const table = doc.getElementById(ids.table);
+  const status = doc.getElementById(ids.status);
+  const empty = doc.getElementById(ids.empty);
+  const caption = doc.getElementById(ids.caption);
+  const sort = doc.getElementById(ids.sort);
   if (!form || !body || !table || !status || !empty || !caption || !sort) return;
 
   const name = table.getAttribute("data-brand") || "This hub";
-  const unreportedBody = doc.getElementById(IDS.unreportedBody);
-  const unreportedSection = doc.getElementById(IDS.unreportedSection);
+  const unreportedBody = doc.getElementById(ids.unreportedBody);
+  const unreportedSection = doc.getElementById(ids.unreportedSection);
   const rows = [...body.querySelectorAll("tr")].map((element) => readBrandRow(element));
 
   function apply() {
     const filters = brandFiltersFromInputs({
-      subtype: inputValue(doc, IDS.subtype),
-      heatMin: inputValue(doc, IDS.heatMin),
-      heatMax: inputValue(doc, IDS.heatMax),
-      fireboxMin: inputValue(doc, IDS.fireboxMin),
-      fireboxMax: inputValue(doc, IDS.fireboxMax),
-      status: inputValue(doc, IDS.certification),
+      subtype: inputValue(doc, ids.subtype),
+      heatMin: inputValue(doc, ids.heatMin),
+      heatMax: inputValue(doc, ids.heatMax),
+      fireboxMin: inputValue(doc, ids.fireboxMin),
+      fireboxMax: inputValue(doc, ids.fireboxMax),
+      status: inputValue(doc, ids.certification),
     });
     const mode = sort.value || BRAND_HUB_SORT;
     const matched = [];
@@ -113,7 +131,7 @@ export function mountBrandHubTable(doc) {
     }
     status.textContent = brandHubStatusText(matched.length, rows.length, unreported.length);
     empty.hidden = matched.length !== 0;
-    caption.textContent = brandHubCaption(name, mode);
+    caption.textContent = brandHubCaption(name, mode, table.getAttribute("data-status") || "");
     if (unreportedSection) unreportedSection.hidden = unreported.length === 0;
     syncAria(table, mode);
   }
@@ -122,7 +140,7 @@ export function mountBrandHubTable(doc) {
     event.preventDefault();
     apply();
   });
-  for (const id of [IDS.subtype, IDS.heatMin, IDS.heatMax, IDS.fireboxMin, IDS.fireboxMax, IDS.certification, IDS.sort]) {
+  for (const id of [ids.subtype, ids.heatMin, ids.heatMax, ids.fireboxMin, ids.fireboxMax, ids.certification, ids.sort]) {
     const element = doc.getElementById(id);
     if (!element) continue;
     element.addEventListener("input", apply);
