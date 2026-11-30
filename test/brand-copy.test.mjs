@@ -285,7 +285,11 @@ test("brand hub source keeps the answer, the filter table, and Dataset JSON-LD",
   assert.match(source, /datasetLd/);
   assert.match(source, /BrandHubTable/);
   assert.match(table, /<caption/);
-  assert.match(table, /brand-hub-certification/);
+  assert.match(table, /brand-hub-finder-table/);
+  assert.match(table, /BRAND_HUB_PREVIOUS_IDS/);
+  assert.match(table, /Certification date/);
+  assert.match(table, /Currently certified/);
+  assert.match(table, /Previously certified/);
   assert.doesNotMatch(source, /AggregateRating|Product|Review/);
   assert.doesNotMatch(table, /AggregateRating|Product|Review/);
 });
