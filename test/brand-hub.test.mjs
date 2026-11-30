@@ -3,12 +3,13 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { brandHubAnswer, brandHubDescription, brandHubFacts, brandHubTitle, splitPhrase } from "../src/lib/brand-hub-facts.js";
+import { brandHubAnswer, brandHubComparisons, brandHubDescription, brandHubFacts, brandHubH1, brandHubTitle, technologyCounts, technologyPhrase } from "../src/lib/brand-hub-facts.js";
 import {
   BRAND_HUB_SORT,
   brandHubCaption,
   brandHubRowView,
   brandHubRows,
+  brandShowsManufacturer,
   compareBrandRows,
   placeBrandRow,
 } from "../src/lib/brand-hub-table.js";
@@ -68,10 +69,12 @@ function recompute(lines) {
   return { current: currentLines.length, previous, lowest, highest, split, historicalOnly: currentLines.length === 0 };
 }
 
-function assertFacts(answer, facts) {
+function assertFacts(answer, lines, facts) {
   assert.match(answer, new RegExp(`${facts.current.toLocaleString("en-US")} model lines? as currently certified`));
   assert.match(answer, new RegExp(`${facts.previous.toLocaleString("en-US")} previously certified model lines?`));
-  assert.ok(answer.includes(splitPhrase(facts.split)), splitPhrase(facts.split));
+  const scope = facts.historicalOnly ? lines : lines.filter((stove) => stove.current);
+  const phrase = technologyPhrase(technologyCounts(scope));
+  assert.ok(answer.includes(phrase), phrase);
   if (facts.historicalOnly) {
     assert.match(answer, /not listed/i);
     assert.doesNotMatch(answer, /\bg\/hr is \d/);
@@ -122,7 +125,7 @@ test("answer-box numbers match an offline recompute, including historical-only b
     const answer = brandHubAnswer(brand, lines, snapshotDate);
     assert.ok(answer.length >= 1 && answer.length <= 3, slug);
     const text = answer.join(" ");
-    assertFacts(text, facts);
+    assertFacts(text, lines, facts);
     assert.match(text, new RegExp(`snapshot ${snapshotDate}`));
     assert.doesNotMatch(text, banned, slug);
     const description = brandHubDescription(brand, lines, snapshotDate);
@@ -136,7 +139,7 @@ test("answer-box numbers match an offline recompute, including historical-only b
   }
 });
 
-test("every brand title is computed, stays within 60 characters, and does not invent a g/hr", () => {
+test("every brand title is computed, stays within 65 characters, and does not invent a g/hr", () => {
   const source = read("src/lib/brand-hub-facts.js");
   assert.equal(source.includes("Blaze King"), false);
   assert.equal(source.includes("0.55"), false);
@@ -147,7 +150,7 @@ test("every brand title is computed, stays within 60 characters, and does not in
     const lines = linesFor(brand.slug);
     const facts = recompute(lines);
     const title = brandHubTitle(brand, lines);
-    assert.ok(title.length <= 60, `${brand.slug} ${title.length}: ${title}`);
+    assert.ok(title.length <= 65, `${brand.slug} ${title.length}: ${title}`);
     assert.doesNotMatch(title, banned, brand.slug);
     assert.equal(title.includes(brand.name) || title.includes("..."), true, title);
     if (facts.historicalOnly) {
@@ -169,10 +172,15 @@ test("every brand title is computed, stays within 60 characters, and does not in
   assert.ok(withRate > 0);
   const blaze = brands.find((brand) => brand.slug === "blaze-king");
   const blazeFacts = recompute(linesFor("blaze-king"));
+  const blazeLines = linesFor("blaze-king");
   assert.equal(
-    brandHubTitle(blaze, linesFor("blaze-king")),
-    `${blaze.name}: ${formatCount(blazeFacts.current)} EPA-certified stoves, lowest ${formatNumber(blazeFacts.lowest.value, 3)} g/hr`,
+    brandHubTitle(blaze, blazeLines),
+    `${blaze.name} wood stoves: ${formatCount(blazeFacts.current)} EPA-certified models, lowest ${formatNumber(blazeFacts.lowest.value, 3)} g/hr`,
   );
+  assert.equal(brandHubH1(blaze, blazeLines), `${blaze.name} wood stoves`);
+  const hht = brands.find((brand) => brand.slug === "hearth-and-home-technologies");
+  assert.match(brandHubH1(hht, linesFor(hht.slug)), /wood and pellet stoves$/);
+  assert.match(brandHubComparisons(blazeLines, stoves).join(" "), new RegExp(`${blazeFacts.current} of ${blazeFacts.current} currently certified model lines are catalytic`));
 });
 
 test("a missing HHV efficiency is not listed and is not turned into a number", () => {
@@ -198,7 +206,7 @@ test("a missing HHV efficiency is not listed and is not turned into a number", (
   const answer = brandHubAnswer(brand, lines, snapshotDate).join(" ");
   assert.match(answer, /the lowest g\/hr is 1\.2 on Example One/);
   assert.match(answer, /HHV efficiency is not listed/);
-  assert.match(answer, /1 wood stove and 1 pellet stove/);
+  assert.match(answer, /1 pellet stove and 1 wood stove with no subtype listed by EPA/);
   assert.doesNotMatch(answer, /\b0 percent\b/);
   assert.doesNotMatch(answer, /\d+(\.\d+)? percent/);
   const title = brandHubTitle(brand, lines);
@@ -224,7 +232,7 @@ test("a historical-only fixture does not borrow a g/hr from the old lines", () =
   assert.match(answer, /not listed/);
   assert.doesNotMatch(answer, /0\.2/);
   assert.doesNotMatch(answer, /80 percent/);
-  assert.match(answer, /1 wood stove and 0 pellet stoves/);
+  assert.match(answer, /1 wood stove with no subtype listed by EPA/);
   const title = brandHubTitle(brand, lines);
   assert.match(title, /none current/);
   assert.doesNotMatch(title, /g\/hr/);

@@ -33,6 +33,8 @@ const notes = subtypeDataNotes();
 const tech = technologyCopy();
 const older = catalyticHybridCopy();
 const description = metaDescription(sentences);
+const compareTitle = "Catalytic vs non-catalytic wood stoves (and hybrids)";
+const compareH1 = "Catalytic vs non-catalytic wood stoves (and hybrids): EPA numbers compared";
 assertSubtypeCopy([
   sentences.join(" "),
   labelParagraph(report, date),
@@ -47,13 +49,15 @@ assertSubtypeCopy([
   older.after,
   faqs.map((faq) => `${faq.question} ${faq.answer}`).join(" "),
   notes.join(" "),
+  compareTitle,
+  compareH1,
 ].join(" "));
 ---
 
-<Base title="Catalytic, non-catalytic, and hybrid" description={description} breadcrumbs={[{ href: "/", label: "Home" }, { href: "/catalytic-vs-non-catalytic/", label: "Catalytic, non-catalytic, and hybrid" }]} jsonLd={[articleLd("Catalytic, non-catalytic, and hybrid EPA subtypes", description, "/catalytic-vs-non-catalytic/", date), faqLd(faqs)]}>
+<Base title={compareTitle} description={description} breadcrumbs={[{ href: "/", label: "Home" }, { href: "/catalytic-vs-non-catalytic/", label: "Catalytic vs non-catalytic" }]} jsonLd={[articleLd(compareH1, description, "/catalytic-vs-non-catalytic/", date), faqLd(faqs)]}>
   <div class="wrap">
     <div class="prose">
-      <h1>Catalytic, non-catalytic, and hybrid</h1>
+      <h1>{compareH1}</h1>
       <Answer sentences={sentences} />
       <p>{labelParagraph(report, date)}</p>
       <h2>Currently certified room-heater rows</h2>

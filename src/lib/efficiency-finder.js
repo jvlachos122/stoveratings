@@ -1,6 +1,6 @@
 // Filters for the existing HHV efficiency list. Figures come from the
 // committed catalog. This module does not fetch EPA.
-import { formatCount, formatNumber, heatText } from "./format.js";
+import { formatCount, formatNumber, heatText, pageTitle } from "./format.js";
 import {
   BLANK_SUBTYPE,
   SORT_MODES,
@@ -16,6 +16,10 @@ import {
 import { excludedEfficiency, rankByEfficiency } from "./lists.js";
 
 export const EFFICIENCY_SORT = "efficiency-desc";
+export const EFFICIENCY_H1 = "High efficiency wood stoves";
+export const EFFICIENCY_TITLE_LIMIT = 65;
+// The answer box counts model lines at or above this HHV percent. The count is computed.
+export const EFFICIENCY_CALLOUT = 80;
 
 function finite(value) {
   if (typeof value !== "number" || !Number.isFinite(value)) return null;
@@ -213,6 +217,21 @@ function excludedClause(excluded, listed) {
   return `${formatCount(excluded)} currently certified wood-stove ${noun} no HHV efficiency listed, so ${pronoun} left out of this order`;
 }
 
+export function efficiencyListTitle(stoves) {
+  const rows = efficiencyRows(stoves);
+  if (!rows.length) return EFFICIENCY_H1;
+  const values = rows.map((row) => row.test.efficiency);
+  const low = formatNumber(Math.min(...values), 2);
+  const high = formatNumber(Math.max(...values), 2);
+  const range = low === high ? `${low}%` : `${low}-${high}%`;
+  const candidates = [
+    `High efficiency wood stoves: EPA HHV efficiency, ${range}`,
+    `High efficiency wood stoves: ${range} HHV`,
+    EFFICIENCY_H1,
+  ];
+  return candidates.find((title) => title.length <= EFFICIENCY_TITLE_LIMIT) || pageTitle(EFFICIENCY_H1, EFFICIENCY_TITLE_LIMIT);
+}
+
 export function efficiencyFinderSentences(stoves, snapshotDate) {
   const rows = efficiencyRows(stoves);
   const excluded = excludedEfficiency(stoves, "Wood Stove");
@@ -221,15 +240,22 @@ export function efficiencyFinderSentences(stoves, snapshotDate) {
   const lineWord = count === 1 ? "model line" : "model lines";
   let first;
   if (!count) {
-    first = `EPA lists no currently certified wood-stove model line with an HHV efficiency in the snapshot dated ${snapshotDate}.`;
+    first = `High efficiency wood stoves: EPA lists no currently certified wood-stove model line with an HHV efficiency in the snapshot dated ${snapshotDate}.`;
   } else {
     const values = rows.map((row) => row.test.efficiency);
     const low = Math.min(...values);
     const high = Math.max(...values);
+    const atOrAbove = rows.filter((row) => row.test.efficiency >= EFFICIENCY_CALLOUT).length;
+    const bandNoun = atOrAbove === 1 ? "model line lists" : "model lines list";
+    const band = atOrAbove
+      ? `${formatCount(atOrAbove)} ${bandNoun} an HHV efficiency at or above ${formatNumber(EFFICIENCY_CALLOUT, 2)} percent.`
+      : `No model line lists an HHV efficiency at or above ${formatNumber(EFFICIENCY_CALLOUT, 2)} percent.`;
+    const top = `The highest listed HHV efficiency is ${formatNumber(high, 2)} percent.`;
+    const also = "A search for a most efficient wood stove uses this same HHV list.";
     if (low === high) {
-      first = `EPA lists ${formatCount(count)} currently certified wood-stove ${lineWord} with an HHV efficiency of ${formatNumber(low, 2)} percent in the snapshot dated ${snapshotDate}.`;
+      first = `High efficiency wood stoves: EPA lists ${formatCount(count)} currently certified wood-stove ${lineWord} with an HHV efficiency of ${formatNumber(low, 2)} percent in the snapshot dated ${snapshotDate}. ${top} ${band} ${also}`;
     } else {
-      first = `EPA lists ${formatCount(count)} currently certified wood-stove ${lineWord} with an HHV efficiency in the snapshot dated ${snapshotDate}, from ${formatNumber(low, 2)} to ${formatNumber(high, 2)} percent.`;
+      first = `High efficiency wood stoves: EPA lists ${formatCount(count)} currently certified wood-stove ${lineWord} with an HHV efficiency in the snapshot dated ${snapshotDate}, from ${formatNumber(low, 2)} to ${formatNumber(high, 2)} percent. ${top} ${band} ${also}`;
     }
   }
   const covered = coverage.rows

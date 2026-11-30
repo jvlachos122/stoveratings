@@ -3,9 +3,10 @@ import Answer from "../../components/Answer.astro";
 import BrandHubTable from "../../components/BrandHubTable.astro";
 import DataNote from "../../components/DataNote.astro";
 import Base from "../../layouts/Base.astro";
-import { brandHubAnswer, brandHubDescription, brandHubTitle } from "../../lib/brand-hub-facts.js";
+import { brandHubAnswer, brandHubComparisons, brandHubDescription, brandHubH1, brandHubTitle } from "../../lib/brand-hub-facts.js";
 import { brandProse } from "../../lib/brand-copy.js";
 import { catalog, stovesForBrand } from "../../lib/catalog.js";
+import { selectComparePairs } from "../../lib/compare-pairs.js";
 import { metaDescription, pageTitle } from "../../lib/format.js";
 import { datasetLd } from "../../lib/schema.js";
 
@@ -33,6 +34,17 @@ const sentences = redirect
     ]
   : brandHubAnswer(brand, lines, date);
 const prose = brand ? brandProse(brand, lines) : [];
+const comparisons = brand ? brandHubComparisons(lines, catalog.stoves) : [];
+const heading = brand ? brandHubH1(brand, lines) : "";
+const compareLinks = brand
+  ? selectComparePairs(catalog.stoves, { brandBySlug: catalog.brandBySlug }).filter(
+      (pair) =>
+        pair.left.brandSlugs?.includes(brand.slug) ||
+        pair.right.brandSlugs?.includes(brand.slug) ||
+        pair.left.primarySlug === brand.slug ||
+        pair.right.primarySlug === brand.slug,
+    )
+  : [];
 const description = redirect ? metaDescription(sentences) : brandHubDescription(brand, lines, date);
 const title = redirect ? pageTitle(`${redirect.fromName} moved`) : brandHubTitle(brand, lines);
 const insertLines = lines.filter((stove) => stove.insertFlag);
@@ -78,9 +90,17 @@ const crumbs = redirect
   ) : (
     <Base title={title} description={description} breadcrumbs={crumbs} jsonLd={[datasetLd(catalog.meta)]}>
       <div class="wrap">
-        <h1>{brand.name}</h1>
+        <h1>{heading}</h1>
         <Answer sentences={sentences} />
         <BrandHubTable lines={lines} brandName={brand.name} action={brand.url} />
+        {
+          comparisons.length ? (
+            <div>
+              <h2>Counts from this snapshot</h2>
+              {comparisons.map((sentence) => <p>{sentence}</p>)}
+            </div>
+          ) : null
+        }
         <p>{brand.note}</p>
         <p class="small">Evidence used for this hub: {brand.evidence}</p>
         {
@@ -111,6 +131,19 @@ const crumbs = redirect
             </div>
           ) : null
         }
+        <h2>Related pages</h2>
+        <ul>
+          {
+            compareLinks.map((pair) => (
+              <li>
+                <a href={pair.url}>{pair.heading}</a>
+              </li>
+            ))
+          }
+          <li><a href="/catalytic-vs-non-catalytic/">Catalytic vs non-catalytic</a></li>
+          <li><a href="/hybrid-wood-stoves/">Hybrid wood stoves</a></li>
+          <li><a href="/tools/stove-size-calculator/">Stove size calculator</a></li>
+        </ul>
         <DataNote
           items={[
             brand.role === "alias"

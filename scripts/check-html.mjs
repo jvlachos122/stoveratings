@@ -79,6 +79,7 @@ import {
   efficiencyRows,
 } from "../src/lib/efficiency-finder.js";
 import {
+  EMISSION_TITLE_LIMIT,
   emissionFinderSentences,
   emissionListTitle,
   emissionMetaDescription,
@@ -1022,7 +1023,7 @@ else if (files.some((file) => file.includes("/tools/emission-finder/") || file.i
   const description = emissionMetaDescription(catalog.stoves, catalog.meta.snapshotDate);
   if (!html.includes(`<title>${title}</title>`)) errors.push("emission: title");
   if (!html.includes(`content="${description}"`)) errors.push("emission: description");
-  if (title.length > 60 + ` · ${siteMeta.name}`.length) errors.push(`emission: title length ${title.length}`);
+  if (title.length > EMISSION_TITLE_LIMIT + ` · ${siteMeta.name}`.length) errors.push(`emission: title length ${title.length}`);
   if (!html.includes('class="answer"')) errors.push("emission: answer box");
   const answer = html.match(/<div class="answer">([\s\S]*?)<\/div>/);
   const paragraphs = answer ? answer[1].match(/<p>/g) : [];
@@ -1122,23 +1123,36 @@ for (const brand of catalog.brands) {
     if (!html.includes(sentence)) errors.push(`${brand.url}: answer sentence missing`);
   }
   if (answer && brandBanned.test(answer[1])) errors.push(`${brand.url}: banned wording`);
+  const currentLines = lines.filter((stove) => stove.current);
+  const previousLines = lines.filter((stove) => !stove.current);
   const answerAt = html.indexOf('class="answer"');
   const tableAt = html.indexOf('id="brand-hub-finder-table"');
-  if (answerAt < 0 || tableAt < answerAt) errors.push(`${brand.url}: answer box is not before the table`);
-  const table = html.match(/<table id="brand-hub-finder-table"[\s\S]*?<\/table>/);
-  if (!table) errors.push(`${brand.url}: table missing`);
-  else if (!table[0].includes("<caption")) errors.push(`${brand.url}: caption missing`);
-  const body = html.match(/<tbody id="brand-hub-finder-rows">([\s\S]*?)<\/tbody>/);
-  const rendered = body ? body[1].match(/<tr\b/g) || [] : [];
-  if (rendered.length !== lines.length) errors.push(`${brand.url}: ${rendered.length} table rows != ${lines.length}`);
+  const previousAt = html.indexOf('id="brand-hub-previous-table"');
+  const firstTable = [tableAt, previousAt].filter((index) => index >= 0).sort((a, b) => a - b)[0];
+  if (answerAt < 0 || firstTable == null || firstTable < answerAt) errors.push(`${brand.url}: answer box is not before the table`);
+  if (currentLines.length) {
+    const table = html.match(/<table id="brand-hub-finder-table"[\s\S]*?<\/table>/);
+    if (!table) errors.push(`${brand.url}: current table missing`);
+    else if (!table[0].includes("<caption") || !table[0].includes("Currently certified")) errors.push(`${brand.url}: current caption missing`);
+    const body = html.match(/<tbody id="brand-hub-finder-rows">([\s\S]*?)<\/tbody>/);
+    const rendered = body ? body[1].match(/<tr\b/g) || [] : [];
+    if (rendered.length !== currentLines.length) errors.push(`${brand.url}: ${rendered.length} current rows != ${currentLines.length}`);
+    const unreported = html.match(/<tbody id="brand-hub-finder-unreported-rows">([\s\S]*?)<\/tbody>/);
+    const unreportedRows = unreported ? unreported[1].match(/<tr\b/g) || [] : [];
+    if (!unreported || unreportedRows.length !== 0) errors.push(`${brand.url}: unreported table is not an empty no-JS bucket`);
+  }
+  if (previousLines.length) {
+    const table = html.match(/<table id="brand-hub-previous-table"[\s\S]*?<\/table>/);
+    if (!table) errors.push(`${brand.url}: previous table missing`);
+    else if (!table[0].includes("<caption") || !table[0].includes("Previously certified")) errors.push(`${brand.url}: previous caption missing`);
+    const body = html.match(/<tbody id="brand-hub-previous-rows">([\s\S]*?)<\/tbody>/);
+    const rendered = body ? body[1].match(/<tr\b/g) || [] : [];
+    if (rendered.length !== previousLines.length) errors.push(`${brand.url}: ${rendered.length} previous rows != ${previousLines.length}`);
+  }
   for (const stove of lines) {
     if (!html.includes(`href="${stove.url}"`)) errors.push(`${brand.url}: missing ${stove.url}`);
   }
-  const unreported = html.match(/<tbody id="brand-hub-finder-unreported-rows">([\s\S]*?)<\/tbody>/);
-  const unreportedRows = unreported ? unreported[1].match(/<tr\b/g) || [] : [];
-  if (!unreported || unreportedRows.length !== 0) errors.push(`${brand.url}: unreported table is not an empty no-JS bucket`);
   if (!html.includes("<noscript>")) errors.push(`${brand.url}: noscript`);
-  if (!html.includes('id="brand-hub-certification"')) errors.push(`${brand.url}: certification filter`);
   if (html.includes("cfpub.epa.gov")) errors.push(`${brand.url}: EPA application host`);
   if (html.includes('content="noindex"')) errors.push(`${brand.url}: unexpected noindex`);
   const scripts = [...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)];

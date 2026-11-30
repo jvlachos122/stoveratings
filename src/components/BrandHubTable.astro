@@ -5,179 +5,232 @@ import {
   brandHubCaption,
   brandHubFilterHelp,
   brandHubFlags,
-  brandHubHeading,
   brandHubRowView,
   brandHubRows,
   brandHubSortModes,
   brandHubStatusText,
+  brandShowsManufacturer,
   brandSubtypeOptions,
 } from "../lib/brand-hub-table.js";
+import { BRAND_HUB_PREVIOUS_IDS } from "../lib/brand-hub-table-ui.js";
 
 const { lines = [], brandName = "This hub", action = "" } = Astro.props;
-const rows = brandHubRows(lines);
-const flags = brandHubFlags(rows);
-const options = brandSubtypeOptions(rows);
-const help = brandHubFilterHelp(flags);
-const heading = brandHubHeading(flags);
-const caption = brandHubCaption(brandName, BRAND_HUB_SORT);
-const status = brandHubStatusText(rows.length, rows.length, 0);
-const emissionLabel = brandEmissionHeader(rows);
+const allRows = brandHubRows(lines);
+const flags = brandHubFlags(allRows);
+const showManufacturer = brandShowsManufacturer(lines);
+const emissionLabel = brandEmissionHeader(allRows);
 const bareEmission = emissionLabel !== "Emission";
 const modes = brandHubSortModes();
+const currentLines = lines.filter((stove) => stove.current);
+const previousLines = lines.filter((stove) => !stove.current);
+
+const groups = [
+  {
+    status: "current",
+    lines: currentLines,
+    form: "brand-hub-finder",
+    body: "brand-hub-finder-rows",
+    table: "brand-hub-finder-table",
+    statusId: "brand-hub-finder-status",
+    empty: "brand-hub-finder-empty",
+    captionId: "brand-hub-finder-caption",
+    sort: "brand-hub-sort",
+    subtype: "brand-hub-subtype",
+    heatMin: "brand-hub-heat-min",
+    heatMax: "brand-hub-heat-max",
+    fireboxMin: "brand-hub-firebox-min",
+    fireboxMax: "brand-hub-firebox-max",
+    unreportedBody: "brand-hub-finder-unreported-rows",
+    unreportedSection: "brand-hub-finder-unreported",
+    filters: true,
+  },
+  {
+    status: "previous",
+    lines: previousLines,
+    form: BRAND_HUB_PREVIOUS_IDS.form,
+    body: BRAND_HUB_PREVIOUS_IDS.body,
+    table: BRAND_HUB_PREVIOUS_IDS.table,
+    statusId: BRAND_HUB_PREVIOUS_IDS.status,
+    empty: BRAND_HUB_PREVIOUS_IDS.empty,
+    captionId: BRAND_HUB_PREVIOUS_IDS.caption,
+    sort: BRAND_HUB_PREVIOUS_IDS.sort,
+    subtype: BRAND_HUB_PREVIOUS_IDS.subtype,
+    heatMin: BRAND_HUB_PREVIOUS_IDS.heatMin,
+    heatMax: BRAND_HUB_PREVIOUS_IDS.heatMax,
+    fireboxMin: BRAND_HUB_PREVIOUS_IDS.fireboxMin,
+    fireboxMax: BRAND_HUB_PREVIOUS_IDS.fireboxMax,
+    unreportedBody: BRAND_HUB_PREVIOUS_IDS.unreportedBody,
+    unreportedSection: BRAND_HUB_PREVIOUS_IDS.unreportedSection,
+    filters: true,
+  },
+];
 ---
 
 {
-  rows.length ? (
-    <section id="brand-hub-finder-section" aria-labelledby="brand-hub-finder-heading">
-      <h2 id="brand-hub-finder-heading">{heading}</h2>
-      <p id="brand-hub-finder-help">{help}</p>
-      <form id="brand-hub-finder" method="get" action={action} aria-describedby="brand-hub-finder-help">
-        <div class="filters">
-          {flags.status ? (
-            <label>Currently certified or previously certified
-              <select id="brand-hub-certification" name="status">
-                <option value="" selected>Current and previous</option>
-                <option value="current">Currently certified</option>
-                <option value="previous">Previously certified</option>
-              </select>
-            </label>
-          ) : null}
-          {flags.subtype ? (
-            <label>Catalytic, non-catalytic, or hybrid
-              <select id="brand-hub-subtype" name="subtype">
-                <option value="">Any</option>
-                {options.map((option) => <option value={option.value}>{option.label}</option>)}
-              </select>
-            </label>
-          ) : null}
-          {flags.heat ? (
-            <label>Heat output minimum (BTU/hr)
-              <input id="brand-hub-heat-min" name="heat-min" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
-            </label>
-          ) : null}
-          {flags.heat ? (
-            <label>Heat output maximum (BTU/hr)
-              <input id="brand-hub-heat-max" name="heat-max" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
-            </label>
-          ) : null}
-          {flags.firebox ? (
-            <label>Firebox minimum (cu ft)
-              <input id="brand-hub-firebox-min" name="firebox-min" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
-            </label>
-          ) : null}
-          {flags.firebox ? (
-            <label>Firebox maximum (cu ft)
-              <input id="brand-hub-firebox-max" name="firebox-max" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
-            </label>
-          ) : null}
-          <label>Sort
-            <select id="brand-hub-sort" name="sort">
-              {modes.map((mode) => <option value={mode.value} selected={mode.value === BRAND_HUB_SORT}>{mode.label}</option>)}
-            </select>
-          </label>
-        </div>
-        <div class="actions">
-          <button type="submit">Apply filters</button>
-        </div>
-      </form>
-      <p id="brand-hub-finder-status" class="small" aria-live="polite">{status}</p>
-      <p id="brand-hub-finder-empty" hidden={rows.length > 0}>No model line matches these filters.</p>
-      <noscript>
-        <p>The filter and the column sort run in your browser. The table lists every model line on this hub without that script.</p>
-      </noscript>
-      <div class="table-wrap">
-        <table id="brand-hub-finder-table" data-brand={brandName}>
-          <caption id="brand-hub-finder-caption">{caption}</caption>
-          <thead>
-            <tr>
-              <th scope="col" data-sort-key="name" aria-sort="none">
-                <button type="button" class="sort-button" data-sort="name" data-default="asc">Model line</button>
-              </th>
-              <th scope="col"><a href="/glossary/#epa-manufacturer">EPA manufacturer</a></th>
-              <th scope="col"><a href="/glossary/#currently-certified">Status</a></th>
-              <th scope="col" class="num" data-sort-key="emission" aria-sort="ascending">
-                <button type="button" class="sort-button" data-sort="emission" data-default="asc">{emissionLabel}</button>
-              </th>
-              <th scope="col" class="num" data-sort-key="efficiency" aria-sort="none">
-                <button type="button" class="sort-button" data-sort="efficiency" data-default="desc">HHV efficiency</button>
-              </th>
-              <th scope="col" class="num" data-sort-key="heat" aria-sort="none">
-                <button type="button" class="sort-button" data-sort="heat" data-default="desc">Heat output</button>
-              </th>
-              <th scope="col" class="num" data-sort-key="firebox" aria-sort="none">
-                <button type="button" class="sort-button" data-sort="firebox" data-default="asc">Firebox</button>
-              </th>
-              {flags.subtype ? <th scope="col">Catalytic, non-catalytic, or hybrid</th> : null}
-              <th scope="col"><a href="/glossary/#certified-fuel">Fuel</a></th>
-            </tr>
-          </thead>
-          <tbody id="brand-hub-finder-rows">
-            {rows.map((row) => {
-              const view = brandHubRowView(row, bareEmission);
-              return (
-                <tr {...view.attrs}>
-                  <th scope="row">
-                    <a href={view.modelUrl}>{view.model}</a>
-                    {view.insertFlag ? <div class="small">Name indicates insert</div> : null}
+  lines.length ? (
+    groups.map((group) => {
+      const rows = brandHubRows(group.lines);
+      if (!rows.length) return null;
+      const options = brandSubtypeOptions(rows);
+      const help = brandHubFilterHelp(flags, group.status);
+      const helpId = `${group.form}-help`;
+      const heading = group.status === "current"
+        ? `Currently certified ${brandName} models`
+        : `Previously certified ${brandName} models`;
+      const caption = brandHubCaption(brandName, BRAND_HUB_SORT, group.status);
+      const status = brandHubStatusText(rows.length, rows.length, 0);
+      const table = (
+        <section id={`${group.form}-section`} aria-labelledby={`${group.form}-heading`}>
+          <h2 id={`${group.form}-heading`}>{heading}</h2>
+          <p id={helpId}>{help}</p>
+          <form id={group.form} method="get" action={action} aria-describedby={helpId}>
+            <div class="filters">
+              {flags.subtype ? (
+                <label>Catalytic, non-catalytic, or hybrid
+                  <select id={group.subtype} name="subtype">
+                    <option value="">Any</option>
+                    {options.map((option) => <option value={option.value}>{option.label}</option>)}
+                  </select>
+                </label>
+              ) : null}
+              {flags.heat ? (
+                <label>Heat output minimum (BTU/hr)
+                  <input id={group.heatMin} name="heat-min" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
+                </label>
+              ) : null}
+              {flags.heat ? (
+                <label>Heat output maximum (BTU/hr)
+                  <input id={group.heatMax} name="heat-max" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
+                </label>
+              ) : null}
+              {flags.firebox ? (
+                <label>Firebox minimum (cu ft)
+                  <input id={group.fireboxMin} name="firebox-min" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
+                </label>
+              ) : null}
+              {flags.firebox ? (
+                <label>Firebox maximum (cu ft)
+                  <input id={group.fireboxMax} name="firebox-max" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
+                </label>
+              ) : null}
+              <label>Sort
+                <select id={group.sort} name="sort">
+                  {modes.map((mode) => <option value={mode.value} selected={mode.value === BRAND_HUB_SORT}>{mode.label}</option>)}
+                </select>
+              </label>
+            </div>
+            <div class="actions">
+              <button type="submit">Apply filters</button>
+            </div>
+          </form>
+          <p id={group.statusId} class="small" aria-live="polite">{status}</p>
+          <p id={group.empty} hidden={rows.length > 0}>No model line matches these filters.</p>
+          <noscript>
+            <p>The filter and the column sort run in your browser. The table lists every model line in this section without that script.</p>
+          </noscript>
+          <div class="table-wrap">
+            <table id={group.table} data-brand={brandName} data-status={group.status}>
+              <caption id={group.captionId}>{caption}</caption>
+              <thead>
+                <tr>
+                  <th scope="col" data-sort-key="name" aria-sort="none">
+                    <button type="button" class="sort-button" data-sort="name" data-default="asc">Model line</button>
                   </th>
-                  <td>{view.manufacturer}</td>
-                  <td>
-                    <span class:list={["pill", view.current ? "pill-current" : "pill-previous"]}>{view.status}</span>
-                  </td>
-                  <td class="num">{view.emission}</td>
-                  <td class="num">{view.efficiency}</td>
-                  <td class="num">{view.heat}</td>
-                  <td class="num">{view.firebox}</td>
-                  {flags.subtype ? <td>{view.subtype}</td> : null}
-                  <td>{view.fuel}</td>
+                  {showManufacturer ? <th scope="col"><a href="/glossary/#epa-manufacturer">EPA manufacturer</a></th> : null}
+                  <th scope="col">Type</th>
+                  <th scope="col" class="num" data-sort-key="emission" aria-sort="ascending">
+                    <button type="button" class="sort-button" data-sort="emission" data-default="asc">{emissionLabel}</button>
+                  </th>
+                  <th scope="col" class="num" data-sort-key="efficiency" aria-sort="none">
+                    <button type="button" class="sort-button" data-sort="efficiency" data-default="desc">HHV efficiency</button>
+                  </th>
+                  <th scope="col" class="num" data-sort-key="heat" aria-sort="none">
+                    <button type="button" class="sort-button" data-sort="heat" data-default="desc">Heat output</button>
+                  </th>
+                  {flags.firebox ? (
+                    <th scope="col" class="num" data-sort-key="firebox" aria-sort="none">
+                      <button type="button" class="sort-button" data-sort="firebox" data-default="asc">Firebox</button>
+                    </th>
+                  ) : null}
+                  <th scope="col">Certification date</th>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <section id="brand-hub-finder-unreported" hidden>
-        <h3>Not listed</h3>
-        <p id="brand-hub-finder-unreported-note">These model lines leave a filtered heat output or firebox blank. The blank is not listed by EPA and is not zero.</p>
-        <div class="table-wrap">
-          <table id="brand-hub-finder-unreported-table">
-            <caption>Model lines with a filtered field not listed</caption>
-            <thead>
-              <tr>
-                <th scope="col">Model line</th>
-                <th scope="col">EPA manufacturer</th>
-                <th scope="col">Status</th>
-                <th scope="col" class="num">{emissionLabel}</th>
-                <th scope="col" class="num">HHV efficiency</th>
-                <th scope="col" class="num">Heat output</th>
-                <th scope="col" class="num">Firebox</th>
-                {flags.subtype ? <th scope="col">Catalytic, non-catalytic, or hybrid</th> : null}
-                <th scope="col">Fuel</th>
-              </tr>
-            </thead>
-            <tbody id="brand-hub-finder-unreported-rows"></tbody>
-          </table>
-        </div>
-      </section>
-      <p class="small">
-        Column definitions:
-        <a href="/glossary/#model-line">model line</a>,
-        <a href="/glossary/#epa-manufacturer">EPA manufacturer</a>,
-        <a href="/glossary/#currently-certified">certification status</a>,
-        <a href="/glossary/#g-hr">emission rate</a>,
-        <a href="/glossary/#hhv">HHV efficiency</a>,
-        <a href="/glossary/#btu-hr">heat output</a>,
-        <a href="/glossary/#firebox-volume">firebox volume</a>,
-        {flags.subtype ? <><a href="/glossary/#epa-subtype">EPA subtype</a>,</> : null}
-        and <a href="/glossary/#certified-fuel">certified fuel</a>.
-      </p>
-    </section>
+              </thead>
+              <tbody id={group.body}>
+                {rows.map((row) => {
+                  const view = brandHubRowView(row, bareEmission);
+                  return (
+                    <tr {...view.attrs}>
+                      <th scope="row">
+                        <a href={view.modelUrl}>{view.model}</a>
+                        {view.insertFlag ? <div class="small">Name indicates insert</div> : null}
+                      </th>
+                      {showManufacturer ? <td>{view.manufacturer}</td> : null}
+                      <td>{view.typeLabel}</td>
+                      <td class="num">{view.emission}</td>
+                      <td class="num">{view.efficiency}</td>
+                      <td class="num">{view.heat}</td>
+                      {flags.firebox ? <td class="num">{view.firebox}</td> : null}
+                      <td>{view.certifiedDate}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {group.filters ? (
+            <section id={group.unreportedSection} hidden>
+              <h3>Not listed</h3>
+              <p>These model lines leave a filtered heat output or firebox blank. The blank is not listed by EPA and is not zero.</p>
+              <div class="table-wrap">
+                <table>
+                  <caption>Model lines with a filtered field not listed</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Model line</th>
+                      {showManufacturer ? <th scope="col">EPA manufacturer</th> : null}
+                      <th scope="col">Type</th>
+                      <th scope="col" class="num">{emissionLabel}</th>
+                      <th scope="col" class="num">HHV efficiency</th>
+                      <th scope="col" class="num">Heat output</th>
+                      {flags.firebox ? <th scope="col" class="num">Firebox</th> : null}
+                      <th scope="col">Certification date</th>
+                    </tr>
+                  </thead>
+                  <tbody id={group.unreportedBody}></tbody>
+                </table>
+              </div>
+            </section>
+          ) : null}
+          <p class="small">
+            Column definitions:
+            <a href="/glossary/#model-line">model line</a>,
+            {showManufacturer ? <><a href="/glossary/#epa-manufacturer">EPA manufacturer</a>,</> : null}
+            type (EPA subtype, or pellet when the EPA type is Pellet Stove),
+            <a href="/glossary/#g-hr">emission rate</a>,
+            <a href="/glossary/#hhv">HHV efficiency</a>,
+            <a href="/glossary/#btu-hr">heat output</a>,
+            {flags.firebox ? <><a href="/glossary/#firebox-volume">firebox volume</a>,</> : null}
+            and certification date. EPA's export has no certification date, so that column is not listed. It is not the snapshot date.
+          </p>
+        </section>
+      );
+      if (group.status === "previous") {
+        return (
+          <details class="previous-models" open={currentLines.length === 0}>
+            <summary>{heading}</summary>
+            {table}
+          </details>
+        );
+      }
+      return table;
+    })
   ) : (
     <p>EPA lists no model line on this hub.</p>
   )
 }
 <script>
-  import { mountBrandHubTable } from "../lib/brand-hub-table-ui.js";
+  import { BRAND_HUB_PREVIOUS_IDS, mountBrandHubTable } from "../lib/brand-hub-table-ui.js";
 
   mountBrandHubTable(document);
+  mountBrandHubTable(document, BRAND_HUB_PREVIOUS_IDS);
 </script>

@@ -5,9 +5,11 @@ import EfficiencyFinder from "../components/EfficiencyFinder.astro";
 import Base from "../layouts/Base.astro";
 import { catalog } from "../lib/catalog.js";
 import {
+  EFFICIENCY_H1,
   efficiencyFinderNotes,
   efficiencyFinderSentences,
   efficiencyFlags,
+  efficiencyListTitle,
   efficiencyRows,
 } from "../lib/efficiency-finder.js";
 import { metaDescription } from "../lib/format.js";
@@ -19,12 +21,13 @@ const flags = efficiencyFlags(rows);
 const sentences = efficiencyFinderSentences(catalog.stoves, date);
 const notes = efficiencyFinderNotes();
 const description = metaDescription(sentences);
+const title = efficiencyListTitle(catalog.stoves);
 const toolName = "Wood stove HHV efficiency filters";
 ---
 
-<Base title="Highest HHV efficiency wood stoves" description={description} breadcrumbs={[{ href: "/", label: "Home" }, { href: "/most-efficient-wood-stoves/", label: "Highest HHV efficiency" }]} jsonLd={[articleLd("Wood stoves ordered by EPA HHV efficiency", description, "/most-efficient-wood-stoves/", date), webAppLd(toolName, description, "/most-efficient-wood-stoves/")]}>
+<Base title={title} description={description} breadcrumbs={[{ href: "/", label: "Home" }, { href: "/most-efficient-wood-stoves/", label: "High efficiency wood stoves" }]} jsonLd={[articleLd(EFFICIENCY_H1, description, "/most-efficient-wood-stoves/", date), webAppLd(toolName, description, "/most-efficient-wood-stoves/")]}>
   <div class="wrap">
-    <h1>Wood stoves with the highest EPA HHV efficiency</h1>
+    <h1>{EFFICIENCY_H1}</h1>
     <Answer sentences={sentences} />
     <p>
       <a href="/tools/stove-size-calculator/">Fits my space</a>
