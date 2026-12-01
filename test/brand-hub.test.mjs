@@ -255,6 +255,7 @@ test("brand hub modules are imported only by the brand template", () => {
     ["src/lib/brand-hub-facts.js", new Set(["src/pages/brands/[brand].astro"])],
     ["src/lib/brand-hub-table.js", new Set(["src/components/BrandHubTable.astro", "src/lib/brand-hub-table-ui.js"])],
     ["src/lib/brand-hub-table-ui.js", new Set(["src/components/BrandHubTable.astro"])],
+    ["src/lib/brand-family.js", new Set(["src/components/BrandFamily.astro"])],
   ]);
   const found = new Map([...allowed.keys()].map((file) => [file, []]));
   function walk(dir) {

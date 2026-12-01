@@ -1,0 +1,55 @@
+---
+import { catalog } from "../lib/catalog.js";
+import {
+  brandFamilyCaption,
+  brandsUnderParent,
+  filedUnderHubs,
+  filedUnderParts,
+} from "../lib/brand-family.js";
+import { formatCount } from "../lib/format.js";
+
+const { brand } = Astro.props;
+const rows = brand ? brandsUnderParent(brand, catalog.stoves, catalog.brands) : [];
+const hubs = brand ? filedUnderHubs(brand, catalog.stoves, catalog.brands) : [];
+const parts = brand ? filedUnderParts(brand, hubs, catalog.meta.snapshotDate) : [];
+const caption = brand && rows.length ? brandFamilyCaption(brand, catalog.meta.snapshotDate) : "";
+---
+
+{
+  parts.length || rows.length ? (
+    <div class="brand-family">
+      {
+        parts.length ? (
+          <p>
+            {parts.map((part) => (part.href ? <a href={part.href}>{part.text}</a> : part.text))}
+          </p>
+        ) : null
+      }
+      {
+        rows.length ? (
+          <div class="table-wrap">
+            <table id="brand-family-table">
+              <caption>{caption}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Brand</th>
+                  <th scope="col" class="num">Currently certified model lines</th>
+                </tr>
+              </thead>
+              <tbody>
+                {
+                  rows.map((row) => (
+                    <tr>
+                      <th scope="row">{row.url ? <a href={row.url}>{row.name}</a> : row.name}</th>
+                      <td class="num">{formatCount(row.current)}</td>
+                    </tr>
+                  ))
+                }
+              </tbody>
+            </table>
+          </div>
+        ) : null
+      }
+    </div>
+  ) : null
+}

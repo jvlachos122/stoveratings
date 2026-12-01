@@ -1,5 +1,6 @@
 ---
 import Answer from "../../components/Answer.astro";
+import BrandFamily from "../../components/BrandFamily.astro";
 import BrandHubTable from "../../components/BrandHubTable.astro";
 import DataNote from "../../components/DataNote.astro";
 import Base from "../../layouts/Base.astro";
@@ -92,6 +93,7 @@ const crumbs = redirect
       <div class="wrap">
         <h1>{heading}</h1>
         <Answer sentences={sentences} />
+        <BrandFamily brand={brand} />
         <BrandHubTable lines={lines} brandName={brand.name} action={brand.url} />
         {
           comparisons.length ? (
