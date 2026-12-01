@@ -1,5 +1,5 @@
 {
-  "snapshotDate": "2026-11-15",
+  "snapshotDate": "2026-12-01",
   "rows": {
     "roomAll": 1444,
     "roomCurrent": 265,
@@ -54,9 +54,9 @@
     "Forced Air Furnace|Crib Wood": 2
   },
   "nsps": {
-    "roomAllYes": 417,
-    "roomCurrentYes": 264,
-    "roomCurrentNo": 1,
+    "roomAllYes": 418,
+    "roomCurrentYes": 265,
+    "roomCurrentNo": 0,
     "centralAllYes": 68,
     "centralCurrentYes": 41
   },

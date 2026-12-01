@@ -21,7 +21,7 @@ function csvRows(name) {
 test("launch snapshot row counts match the committed exports", () => {
   const stats = readJson("stats.json");
   const meta = readJson("meta.json");
-  assert.equal(meta.snapshotDate, "2026-11-15");
+  assert.equal(meta.snapshotDate, "2026-12-01");
   assert.equal(stats.rows.roomAll, 1444);
   assert.equal(stats.rows.roomCurrent, 265);
   assert.equal(stats.rows.centralAll, 192);
@@ -30,7 +30,21 @@ test("launch snapshot row counts match the committed exports", () => {
   assert.equal(stats.rows.roomCurrent, csvRows("rh_inprod.csv"));
   assert.equal(stats.rows.centralAll, csvRows("wh_all.csv"));
   assert.equal(stats.rows.centralCurrent, csvRows("wh_inprod.csv"));
-  assert.equal(readFileSync(join(root, "data/raw/SNAPSHOT_DATE"), "utf8").trim(), "2026-11-15");
+  assert.equal(readFileSync(join(root, "data/raw/SNAPSHOT_DATE"), "utf8").trim(), "2026-12-01");
+  assert.equal(stats.nsps.roomCurrentYes, 265);
+  assert.equal(stats.nsps.roomCurrentNo, 0);
+  assert.equal(stats.nsps.roomAllYes, 418);
+  const stoves = readJson("stoves.json");
+  const fbx = stoves.find((stove) => stove.manufacturer === "Dielle SpA" && stove.model.startsWith("FBX S, FBX S+, FBX T, FBX R, FBX BUMP"));
+  assert.ok(fbx);
+  assert.equal(fbx.nsps2020, "Yes");
+  assert.equal(fbx.tests.length, 1);
+  assert.equal(fbx.tests[0].nsps2020, "Yes");
+  assert.equal(fbx.emission, 1.9);
+  assert.equal(fbx.efficiency, 79);
+  assert.equal(fbx.co, 0.217);
+  assert.equal(fbx.btuLow, 16320);
+  assert.equal(fbx.btuHigh, 29464);
 });
 
 test("blank EPA cells stay null and current rows use the right units", () => {
