@@ -28,7 +28,7 @@ const index = hydrateModelNumberIndex(JSON.parse(JSON.stringify(built)));
 const byId = new Map(stoves.map((stove) => [stove.id, stove]));
 const SITEMAP_URL_HASH_BEFORE_BURN_RULES = "90100cc20d1d6045b2088974b9241c87d46f87421bfbb4d8639578dc531365f1";
 const BASE = "2026-01-01T00:00:00Z";
-const PAGE_COMMIT = "2026-11-21T15:00:00Z";
+const PAGE_COMMIT = "2026-12-02T15:00:00Z";
 
 class FallbackDates extends Map {
   constructor(fallback, entries) {

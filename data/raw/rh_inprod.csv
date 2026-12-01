@@ -94,7 +94,7 @@ New,Model,Manufacturer,Firebox Volume (Cubic Feet),Emission Rate (grams/hr),Heat
 ,F445 V2,"Jotul North America (Jotul U.S.A., Inc.)",2.030,0.65,14323-36986,77,Wood Stove,Hybrid,Crib Wood,,0.170,Yes
 ,F5200,FPI/Regency Fireplace Products,4.420,0.84,13876-36398,80,Wood Stove,Catalytic Stove,Crib Wood,,1.000,Yes
 ,F602 V3,"Jotul North America (Jotul U.S.A., Inc.)",0.790,1.4,5994-23415,77,Wood Stove,Catalytic Stove,Crib Wood,,1.300,Yes
-,"FBX S, FBX S+, FBX T, FBX R, FBX BUMP, ZEFIRO",Dielle SpA,Not Applicable,1.9,16320-29464,79,Pellet Stove,Non-Catalytic Stove,Wood Pellets,,0.217,No
+,"FBX S, FBX S+, FBX T, FBX R, FBX BUMP, ZEFIRO",Dielle SpA,Not Applicable,1.9,16320-29464,79,Pellet Stove,Non-Catalytic Stove,Wood Pellets,,0.217,Yes
 ,Farringdon 16,ARADA STOVES Ltd.,1.570,1.5,8928-27025,77,Wood Stove,Catalytic Stove,Crib Wood,,0.910,Yes
 ,Fireview Soapstone Stove 205b,"Woodstock Soapstone Company, Inc.",1.850,1.6,10590-56499,77,Wood Stove,Catalytic Stove,Crib Wood,,0.900,Yes
 ,"Focus 320 SBR, Onyx SBR","RSF / Industrial Chimney Company, Incorporated",2.100,1.4,21131-22563,66,Wood Stove,Non-Catalytic Stove,Crib Wood,,1.500,Yes
