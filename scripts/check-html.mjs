@@ -66,7 +66,13 @@ import {
   isOfficialBurnUrl,
 } from "../src/lib/burn-rules.js";
 import { catalog, stovesForBrand } from "../src/lib/catalog.js";
-import { brandHubAnswer, brandHubDescription, brandHubTitle } from "../src/lib/brand-hub-facts.js";
+import { brandHubAnswer, brandHubDescription, brandHubH1, brandHubTitle } from "../src/lib/brand-hub-facts.js";
+import {
+  brandFamilyCaption,
+  brandsUnderParent,
+  filedUnderHubs,
+  filedUnderParts,
+} from "../src/lib/brand-family.js";
 import { site as siteMeta } from "../src/lib/site.js";
 import {
   currentInsertRows,
@@ -1102,6 +1108,7 @@ else if (files.some((file) => file.includes("/tools/emission-finder/") || file.i
 }
 
 const brandBanned = /\b(best|top-rated|recommend\w*|rankings?|scores?)\b/i;
+const familyBanned = /\b(best|top-rated|recommend\w*|rankings?|scores?|prices?|msrp)\b/i;
 for (const brand of catalog.brands) {
   const file = join(dist, brand.url.slice(1), "index.html");
   if (!existsSync(file)) {
@@ -1114,6 +1121,7 @@ for (const brand of catalog.brands) {
   const title = `${brandHubTitle(brand, lines)} · ${siteMeta.name}`;
   const description = brandHubDescription(brand, lines, catalog.meta.snapshotDate);
   if (!html.includes(`<title>${title}</title>`)) errors.push(`${brand.url}: title`);
+  if (!html.includes(`<h1>${brandHubH1(brand, lines)}</h1>`)) errors.push(`${brand.url}: h1`);
   if (!html.includes(`content="${description}"`)) errors.push(`${brand.url}: description`);
   if (!html.includes('class="answer"')) errors.push(`${brand.url}: answer box`);
   const answer = html.match(/<div class="answer">([\s\S]*?)<\/div>/);
@@ -1130,6 +1138,45 @@ for (const brand of catalog.brands) {
   const previousAt = html.indexOf('id="brand-hub-previous-table"');
   const firstTable = [tableAt, previousAt].filter((index) => index >= 0).sort((a, b) => a - b)[0];
   if (answerAt < 0 || firstTable == null || firstTable < answerAt) errors.push(`${brand.url}: answer box is not before the table`);
+  const familyRows = brandsUnderParent(brand, catalog.stoves, catalog.brands);
+  const familyHubs = filedUnderHubs(brand, catalog.stoves, catalog.brands);
+  const familyParts = filedUnderParts(brand, familyHubs, catalog.meta.snapshotDate);
+  const familyAt = html.indexOf('class="brand-family"');
+  if (familyRows.length || familyParts.length) {
+    if (familyAt < 0 || familyAt < answerAt) errors.push(`${brand.url}: family block is not after the answer`);
+    if (firstTable != null && familyAt > firstTable) errors.push(`${brand.url}: family block is not before the model table`);
+  } else if (familyAt >= 0) errors.push(`${brand.url}: unexpected family block`);
+  if (familyRows.length) {
+    const familyTable = html.match(/<table id="brand-family-table">[\s\S]*?<\/table>/);
+    if (!familyTable) errors.push(`${brand.url}: family table missing`);
+    else {
+      const caption = brandFamilyCaption(brand, catalog.meta.snapshotDate);
+      if (!familyTable[0].includes(`<caption>${caption}</caption>`)) errors.push(`${brand.url}: family caption`);
+      const body = familyTable[0].match(/<tbody>([\s\S]*?)<\/tbody>/);
+      const rendered = body ? body[1].match(/<tr\b/g) || [] : [];
+      if (rendered.length !== familyRows.length) errors.push(`${brand.url}: ${rendered.length} family rows != ${familyRows.length}`);
+      let cursor = 0;
+      for (const row of familyRows) {
+        const at = familyTable[0].indexOf(row.name, cursor);
+        if (at < 0) errors.push(`${brand.url}: family row ${row.name}`);
+        else cursor = at + row.name.length;
+        if (!familyTable[0].includes(`>${formatCount(row.current)}<`)) errors.push(`${brand.url}: family count ${row.slug}`);
+        if (row.url) {
+          if (!familyTable[0].includes(`href="${row.url}"`)) errors.push(`${brand.url}: family link ${row.url}`);
+        } else if (familyTable[0].includes(`>${row.name}</a>`)) errors.push(`${brand.url}: family link for ${row.slug}`);
+      }
+      if (familyBanned.test(familyTable[0]) || familyTable[0].includes("$")) errors.push(`${brand.url}: family table wording`);
+    }
+  } else if (html.includes('id="brand-family-table"')) errors.push(`${brand.url}: unexpected family table`);
+  for (const part of familyParts) {
+    if (!html.includes(part.text)) errors.push(`${brand.url}: family note missing`);
+    if (part.href && !html.includes(`href="${part.href}"`)) errors.push(`${brand.url}: family note link ${part.href}`);
+  }
+  if (familyParts.length || familyRows.length) {
+    const familyBlock = html.match(/<div class="brand-family">[\s\S]*?<\/div>/);
+    if (!familyBlock) errors.push(`${brand.url}: family block`);
+    else if (familyBanned.test(familyBlock[0]) || familyBlock[0].includes("$")) errors.push(`${brand.url}: family wording`);
+  }
   if (currentLines.length) {
     const table = html.match(/<table id="brand-hub-finder-table"[\s\S]*?<\/table>/);
     if (!table) errors.push(`${brand.url}: current table missing`);
