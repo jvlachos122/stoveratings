@@ -1,0 +1,37 @@
+---
+import { efficiencyCell, emissionCell, modelsCell } from "../lib/efficiency-comparison.js";
+
+const { rows = [], caption, source, note } = Astro.props;
+---
+
+<div class="table-wrap">
+  <table id="efficiency-comparison">
+    <caption>{caption}</caption>
+    <thead>
+      <tr>
+        <th scope="col">Group</th>
+        <th scope="col" class="num"><a href="/glossary/#model-line">Currently certified models</a></th>
+        <th scope="col" class="num"><a href="/glossary/#hhv">Median HHV efficiency</a></th>
+        <th scope="col" class="num"><a href="/glossary/#hhv">Highest HHV efficiency</a></th>
+        <th scope="col" class="num"><a href="/glossary/#g-hr">Lowest g/hr emission</a></th>
+      </tr>
+    </thead>
+    <tbody>
+      {rows.length ? rows.map((row) => (
+        <tr>
+          <th scope="row">{row.href ? <a href={row.href}>{row.label}</a> : row.label}</th>
+          <td class="num">{modelsCell(row.models)}</td>
+          <td class="num">{efficiencyCell(row.medianEfficiency)}</td>
+          <td class="num">{efficiencyCell(row.highestEfficiency)}</td>
+          <td class="num">{emissionCell(row.lowestEmission)}</td>
+        </tr>
+      )) : (
+        <tr>
+          <td colspan="5">not listed</td>
+        </tr>
+      )}
+    </tbody>
+  </table>
+</div>
+<p>{source}</p>
+<p class="muted">{note}</p>

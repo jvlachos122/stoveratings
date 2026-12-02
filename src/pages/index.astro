@@ -1,17 +1,27 @@
 ---
 import Answer from "../components/Answer.astro";
 import DataNote from "../components/DataNote.astro";
+import EfficiencyComparison from "../components/EfficiencyComparison.astro";
 import Finder from "../components/Finder.astro";
 import Base from "../layouts/Base.astro";
 import { homeSentences } from "../lib/answers.js";
 import { homeBrandHubs } from "../lib/brand-hubs.js";
 import { catalog } from "../lib/catalog.js";
+import {
+  COMPARISON_NOTE,
+  EFFICIENCY_COMPARISON_CAPTION,
+  comparisonAnswer,
+  comparisonSource,
+  efficiencyComparison,
+} from "../lib/efficiency-comparison.js";
 import { selectRetailAliases } from "../lib/retail-aliases.js";
 import { countNoun, emissionUnitShort, formatNumber, metaDescription } from "../lib/format.js";
 import { inserts } from "../lib/lists.js";
 import { datasetLd, webAppLd } from "../lib/schema.js";
 
 const sentences = homeSentences(catalog.stats);
+const comparison = efficiencyComparison(catalog.stoves);
+const answer = comparisonAnswer(sentences, comparison);
 const crumbs = [{ href: "/", label: "Home" }];
 const description = metaDescription(sentences);
 const low = catalog.stats.highlights.lowestEmissionWood;
@@ -42,7 +52,13 @@ const aliases = selectRetailAliases(catalog.stoves, catalog.brands);
   <div class="wrap">
     <h1>EPA test numbers for certified wood and pellet stoves</h1>
     <p class="muted">Every figure on this page is from the EPA Certified Wood Heater Database. StoveRatings does not score stoves.</p>
-    <Answer sentences={sentences} />
+    <Answer sentences={answer} />
+    <EfficiencyComparison
+      rows={comparison}
+      caption={EFFICIENCY_COMPARISON_CAPTION}
+      source={comparisonSource(catalog.meta.snapshotDate)}
+      note={COMPARISON_NOTE}
+    />
     <Finder />
     <h2>Recently added or no longer current</h2>
     {
