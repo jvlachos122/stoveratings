@@ -1,0 +1,151 @@
+---
+import { catalog } from "../lib/catalog.js";
+import { emissionHeader } from "../lib/insert-finder.js";
+import { brandModelLabel } from "../lib/model-neighbors.js";
+import {
+  HYBRID_SORT,
+  SORT_MODES,
+  hybridCaption,
+  hybridFilterHelp,
+  hybridFinderHeading,
+  hybridRowView,
+  hybridStatusText,
+} from "../lib/hybrid-wood.js";
+
+const { rows = [], flags } = Astro.props;
+const help = hybridFilterHelp(flags);
+const heading = hybridFinderHeading(flags);
+const caption = hybridCaption(HYBRID_SORT);
+const status = hybridStatusText(rows.length, rows.length, 0);
+const emissionLabel = emissionHeader(rows);
+---
+
+<section id="hybrid-finder-section" aria-labelledby="hybrid-finder-heading">
+  <h2 id="hybrid-finder-heading">{heading}</h2>
+  <p id="hybrid-finder-help">{help}</p>
+  <form id="hybrid-finder" method="get" action="/hybrid-wood-stoves/" aria-describedby="hybrid-finder-help">
+    <div class="filters">
+      {flags?.heat ? (
+        <label>Heat output minimum (BTU/hr)
+          <input id="hybrid-heat-min" name="heat-min" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
+        </label>
+      ) : null}
+      {flags?.heat ? (
+        <label>Heat output maximum (BTU/hr)
+          <input id="hybrid-heat-max" name="heat-max" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
+        </label>
+      ) : null}
+      {flags?.firebox ? (
+        <label>Firebox minimum (cu ft)
+          <input id="hybrid-firebox-min" name="firebox-min" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
+        </label>
+      ) : null}
+      {flags?.firebox ? (
+        <label>Firebox maximum (cu ft)
+          <input id="hybrid-firebox-max" name="firebox-max" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
+        </label>
+      ) : null}
+      <label>Sort
+        <select id="hybrid-sort" name="sort">
+          {SORT_MODES.map((mode) => <option value={mode.value} selected={mode.value === HYBRID_SORT}>{mode.label}</option>)}
+        </select>
+      </label>
+    </div>
+    <div class="actions">
+      <button type="submit">Apply filters</button>
+    </div>
+  </form>
+  <p id="hybrid-finder-status" class="small" aria-live="polite">{status}</p>
+  <p id="hybrid-finder-empty" hidden={rows.length > 0}>No currently certified model line matches these filters.</p>
+  <noscript>
+    <p>The filter and the column sort run in your browser. The table lists every currently certified hybrid wood-stove model line without that script.</p>
+  </noscript>
+  <div class="table-wrap">
+    <table id="hybrid-finder-table">
+      <caption id="hybrid-finder-caption">{caption}</caption>
+      <thead>
+        <tr>
+          <th scope="col" data-sort-key="name" aria-sort="none">
+            <button type="button" class="sort-button" data-sort="name" data-default="asc">Model line</button>
+          </th>
+          <th scope="col"><a href="/glossary/#epa-manufacturer">EPA manufacturer</a></th>
+          <th scope="col" class="num" data-sort-key="emission" aria-sort="ascending">
+            <button type="button" class="sort-button" data-sort="emission" data-default="asc">{emissionLabel}</button>
+          </th>
+          <th scope="col" class="num" data-sort-key="efficiency" aria-sort="none">
+            <button type="button" class="sort-button" data-sort="efficiency" data-default="desc">HHV efficiency</button>
+          </th>
+          <th scope="col" class="num" data-sort-key="heat" aria-sort="none">
+            <button type="button" class="sort-button" data-sort="heat" data-default="desc">Heat output</button>
+          </th>
+          <th scope="col" class="num" data-sort-key="firebox" aria-sort="none">
+            <button type="button" class="sort-button" data-sort="firebox" data-default="asc">Firebox</button>
+          </th>
+          <th scope="col">Size</th>
+          <th scope="col"><a href="/glossary/#certified-fuel">Fuel</a></th>
+        </tr>
+      </thead>
+      <tbody id="hybrid-finder-rows">
+        {rows.map((row) => {
+          const view = hybridRowView(row);
+          const brand = catalog.brandBySlug.get(row.stove.primarySlug);
+          const linkLabel = brandModelLabel(brand?.name || view.manufacturer, view.model);
+          const brandUrl = brand?.url && row.stove.manufacturer ? brand.url : "";
+          return (
+            <tr {...view.attrs}>
+              <th scope="row">
+                <a href={view.modelUrl}>{linkLabel}</a>
+                {view.insertFlag ? <div class="small">Name indicates insert</div> : null}
+              </th>
+              <td>{brandUrl ? <a href={brandUrl}>{view.manufacturer}</a> : view.manufacturer}</td>
+              <td class="num">{view.emission}</td>
+              <td class="num">{view.efficiency}</td>
+              <td class="num">{view.heat}</td>
+              <td class="num">{view.firebox}</td>
+              <td>{view.size}</td>
+              <td>{view.fuel}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  </div>
+  <section id="hybrid-finder-unreported" hidden>
+    <h3>Not listed</h3>
+    <p id="hybrid-finder-unreported-note">These model lines leave a filtered heat output or firebox blank. The blank is not listed by EPA and is not zero.</p>
+    <div class="table-wrap">
+      <table id="hybrid-finder-unreported-table">
+        <caption>Model lines with a filtered field not listed</caption>
+        <thead>
+          <tr>
+            <th scope="col">Model line</th>
+            <th scope="col">EPA manufacturer</th>
+            <th scope="col" class="num">{emissionLabel}</th>
+            <th scope="col" class="num">HHV efficiency</th>
+            <th scope="col" class="num">Heat output</th>
+            <th scope="col" class="num">Firebox</th>
+            <th scope="col">Size</th>
+            <th scope="col">Fuel</th>
+          </tr>
+        </thead>
+        <tbody id="hybrid-finder-unreported-rows"></tbody>
+      </table>
+    </div>
+  </section>
+  <p class="small">
+    Column definitions:
+    <a href="/glossary/#model-line">model line</a>,
+    <a href="/glossary/#epa-manufacturer">EPA manufacturer</a>,
+    <a href="/glossary/#g-hr">emission rate</a>,
+    <a href="/glossary/#hhv">HHV efficiency</a>,
+    <a href="/glossary/#btu-hr">heat output</a>,
+    <a href="/glossary/#firebox-volume">firebox volume</a>,
+    and <a href="/glossary/#certified-fuel">certified fuel</a>.
+    Size reads the listed firebox volume. A blank volume is Not listed.
+  </p>
+</section>
+<script>
+  import { mountHybridFinder } from "../lib/hybrid-wood-ui.js";
+
+  mountHybridFinder(document);
+</script>

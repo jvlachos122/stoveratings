@@ -91,6 +91,14 @@ import {
   emissionMetaDescription,
   emissionRows,
 } from "../src/lib/emission-finder.js";
+import {
+  hybridBandCaption,
+  hybridBandTableRows,
+  hybridCurrentRows,
+  hybridRowView,
+  hybridSentences,
+} from "../src/lib/hybrid-wood.js";
+import { woodSubtype } from "../src/lib/lists.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(root, "dist");
@@ -1104,6 +1112,116 @@ else if (files.some((file) => file.includes("/tools/emission-finder/") || file.i
   }
   if (!moduleScripts.every((src) => src.startsWith("/") && !src.startsWith("//"))) {
     errors.push("emission: off-site script");
+  }
+}
+
+const hybridFile = files.find((file) => file.endsWith("/hybrid-wood-stoves/index.html"));
+if (!hybridFile) errors.push("missing hybrid wood stoves page");
+else if (files.some((file) => {
+  const rel = file.slice(dist.length).replaceAll("\\", "/");
+  return rel.startsWith("/hybrid-wood-stoves/") && rel !== "/hybrid-wood-stoves/index.html";
+})) {
+  errors.push("hybrid: extra URL under /hybrid-wood-stoves/");
+} else {
+  const html = decodeHtml(readFileSync(hybridFile, "utf8"));
+  const date = catalog.meta.snapshotDate;
+  const rows = hybridCurrentRows(catalog.stoves);
+  const sentences = hybridSentences(catalog.stoves, date);
+  const groups = woodSubtype(catalog.stoves, "Hybrid");
+  if (!html.includes("<title>Hybrid wood stoves · StoveRatings</title>")) errors.push("hybrid: title");
+  if (!html.includes("<h1>Hybrid wood stoves</h1>")) errors.push("hybrid: h1");
+  if (!html.includes('rel="canonical" href="https://stoveratings.com/hybrid-wood-stoves/"')) errors.push("hybrid: canonical");
+  if (!html.includes('class="answer"')) errors.push("hybrid: answer box");
+  const answer = html.match(/<div class="answer">([\s\S]*?)<\/div>/);
+  const paragraphs = answer ? answer[1].match(/<p>/g) : [];
+  if (!paragraphs || paragraphs.length < 1 || paragraphs.length > 3) errors.push("hybrid: answer box sentences");
+  for (const sentence of sentences) {
+    if (!html.includes(sentence)) errors.push("hybrid: answer sentence missing");
+  }
+  const answerAt = html.indexOf('class="answer"');
+  const sizeAt = html.indexOf('id="hybrid-size-table"');
+  const tableAt = html.indexOf('id="hybrid-finder-table"');
+  if (answerAt < 0 || sizeAt < answerAt || tableAt < sizeAt) errors.push("hybrid: answer box is not before the tables");
+  const sizeTable = html.match(/<table id="hybrid-size-table">[\s\S]*?<\/table>/);
+  if (!sizeTable) errors.push("hybrid: size table missing");
+  else {
+    if (!sizeTable[0].includes("<caption") || !sizeTable[0].includes(hybridBandCaption())) errors.push("hybrid: size caption");
+    for (const band of hybridBandTableRows(catalog.stoves)) {
+      if (!sizeTable[0].includes(`<th scope="row">${band.label}</th>`) || !sizeTable[0].includes(band.rule) || !sizeTable[0].includes(`>${formatCount(band.count)}<`)) {
+        errors.push(`hybrid: size row ${band.id}`);
+      }
+    }
+  }
+  const table = html.match(/<table id="hybrid-finder-table">[\s\S]*?<\/table>/);
+  if (!table) errors.push("hybrid: finder table missing");
+  else {
+    const body = table[0].match(/<tbody id="hybrid-finder-rows">([\s\S]*?)<\/tbody>/);
+    const rendered = body ? body[1].match(/<tr\b/g) || [] : [];
+    if (rendered.length !== rows.length) errors.push(`hybrid: ${rendered.length} table rows != ${rows.length}`);
+    if (!rendered.length) errors.push("hybrid: no-JS list is empty");
+    for (const row of rows) {
+      const view = hybridRowView(row);
+      if (!table[0].includes(`href="${view.modelUrl}"`)) errors.push(`hybrid: missing stove ${view.modelUrl}`);
+      if (view.attrs["data-id"] && !table[0].includes(`data-id="${view.attrs["data-id"]}"`)) {
+        errors.push(`hybrid: missing row ${view.attrs["data-id"]}`);
+      }
+      if (view.size === "Not listed" && !table[0].includes(">Not listed<")) errors.push("hybrid: blank size missing");
+    }
+  }
+  const unreported = html.match(/<tbody id="hybrid-finder-unreported-rows">([\s\S]*?)<\/tbody>/);
+  const unreportedRows = unreported ? unreported[1].match(/<tr\b/g) || [] : [];
+  if (!unreported || unreportedRows.length !== 0) errors.push("hybrid: unreported table is not an empty no-JS bucket");
+  if (!html.includes("<noscript>")) errors.push("hybrid: noscript");
+  for (const stove of groups.previous) {
+    if (!html.includes(`href="${stove.url}"`)) errors.push(`hybrid: missing previous ${stove.url}`);
+  }
+  if (groups.previous.some((stove) => stove.fireboxStatus === "not_listed") && !html.includes(">Not listed<")) {
+    errors.push("hybrid: previous blank firebox is not labeled Not listed");
+  }
+  const expectedLogox = LOGOX.enabled
+    ? LOGOX_PLACEMENTS.filter((item) => item.path === "/hybrid-wood-stoves/").length
+    : 0;
+  const expectedSponsored = expectedLogox + etsyLinkCount("/hybrid-wood-stoves/");
+  const sponsored = (html.match(/rel="sponsored/g) || []).length;
+  if (sponsored !== expectedSponsored) errors.push(`hybrid: rel=sponsored ${sponsored} != ${expectedSponsored}`);
+  if ((html.match(/data-affiliate="logox"/g) || []).length !== expectedLogox) errors.push("hybrid: LogOX block count");
+  if ((html.match(/data-affiliate="etsy"/g) || []).length !== (ETSY.enabled ? 1 : 0)) errors.push("hybrid: Etsy block count");
+  if (html.includes("cfpub.epa.gov")) errors.push("hybrid: EPA application host");
+  const mainStart = html.indexOf("<main");
+  const mainEnd = html.indexOf("</main>");
+  const main = mainStart >= 0 && mainEnd > mainStart ? html.slice(mainStart, mainEnd) : "";
+  const prose = main.replace(/<tbody[\s\S]*?<\/tbody>/g, "");
+  if (/\bbest\b/i.test(prose) || /\brankings?\b/i.test(prose) || /\bscores?\b/i.test(prose) || /\btop-rated\b/i.test(prose) || /\brecommend/i.test(prose) || /\bprices?\b/i.test(prose) || /\bmsrp\b/i.test(prose)) {
+    errors.push("hybrid: banned wording");
+  }
+  const scripts = [...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)];
+  if (scripts.length !== 1) errors.push(`hybrid: ${scripts.length} json-ld scripts`);
+  else {
+    let data;
+    try {
+      data = JSON.parse(scripts[0][1]);
+    } catch {
+      errors.push("hybrid: json-ld parse");
+      data = null;
+    }
+    if (data) {
+      const types = new Set();
+      collectTypes(data, types);
+      for (const required of ["BreadcrumbList", "Article", "WebApplication"]) {
+        if (!types.has(required)) errors.push(`hybrid: missing ${required}`);
+      }
+      for (const banned of ["Product", "Review", "AggregateRating", "FAQPage"]) {
+        if (types.has(banned)) errors.push(`hybrid: forbidden ${banned}`);
+      }
+    }
+  }
+  if (html.includes('content="noindex"')) errors.push("hybrid: unexpected noindex");
+  const moduleScripts = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/gi)].map((match) => match[1]);
+  if (!moduleScripts.some((src) => src.startsWith("/_astro/") || src.startsWith("/scripts/"))) {
+    errors.push("hybrid: missing first-party script");
+  }
+  if (!moduleScripts.every((src) => src.startsWith("/") && !src.startsWith("//"))) {
+    errors.push("hybrid: off-site script");
   }
 }
 
