@@ -1,9 +1,17 @@
 ---
+import Answer from "../components/Answer.astro";
 import DataNote from "../components/DataNote.astro";
 import Base from "../layouts/Base.astro";
 import { catalog } from "../lib/catalog.js";
-import { formatCount, metaDescription, shortModel, statusLabel } from "../lib/format.js";
-import { LOOKUP_H1, LOOKUP_TITLE, lookupCountSentence } from "../lib/lookup-copy.js";
+import { formatCount, formatNumber, metaDescription, shortModel, statusLabel } from "../lib/format.js";
+import {
+  LOOKUP_EXAMPLE_CAPTION,
+  LOOKUP_H1,
+  LOOKUP_TITLE,
+  lookupCountSentence,
+  lookupExample,
+  lookupExampleSentences,
+} from "../lib/lookup-copy.js";
 import { buildModelNumberIndex } from "../lib/model-number-aliases.js";
 import { aliasSentences, selectRetailAliases } from "../lib/retail-aliases.js";
 import { webAppLd } from "../lib/schema.js";
@@ -19,7 +27,13 @@ const sentences = [
   `Source: EPA Certified Wood Heater Database, snapshot ${catalog.meta.snapshotDate}.`,
 ];
 const countSentence = lookupCountSentence(catalog.stoves);
-const description = metaDescription([countSentence, ...sentences]);
+const example = lookupExample(catalog.stoves);
+const exampleSentences = lookupExampleSentences(catalog.stoves, catalog.meta.snapshotDate);
+const description = metaDescription([
+  "Look up a model number for certification status, grams per hour, and HHV efficiency.",
+  countSentence,
+  `Source: EPA Certified Wood Heater Database, snapshot ${catalog.meta.snapshotDate}.`,
+]);
 ---
 
 <Base
@@ -29,27 +43,67 @@ const description = metaDescription([countSentence, ...sentences]);
     { href: "/", label: "Home" },
     { href: "/lookup/", label: "Lookup" },
   ]}
-  jsonLd={[webAppLd("Stove certification lookup", description, "/lookup/")]}
+  jsonLd={[webAppLd("EPA certified wood stove lookup", description, "/lookup/")]}
 >
   <div class="wrap">
     <h1>{LOOKUP_H1}</h1>
-    <div class="answer">
-      <p>
-        {countSentence}
-        {" "}
-        Full lists:
-        <a href="/catalytic-wood-stoves/">catalytic wood stoves</a>,
-        <a href="/non-catalytic-wood-stoves/">non-catalytic wood stoves</a>,
-        <a href="/hybrid-wood-stoves/">hybrid wood stoves</a>,
-        and <a href="/pellet-stoves/">pellet stoves</a>.
-      </p>
-      {sentences.map((sentence) => <p>{sentence}</p>)}
-    </div>
-    <label>Stove name
+    <label>Model number or stove name
       <input id="lookup-q" type="search" placeholder="Escape 1500, HP21, Ashford">
     </label>
     <p id="lookup-status" class="small" aria-live="polite">Loading names…</p>
     <ul id="lookup-results" class="stack"></ul>
+    <Answer sentences={exampleSentences} />
+    <div class="table-wrap">
+      <table id="lookup-example">
+        <caption>{LOOKUP_EXAMPLE_CAPTION} Snapshot {catalog.meta.snapshotDate}.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Field</th>
+            <th scope="col">Figure</th>
+          </tr>
+        </thead>
+        <tbody>
+          {example ? (
+            <>
+              <tr>
+                <th scope="row">Model number</th>
+                <td>{example.token}</td>
+              </tr>
+              <tr>
+                <th scope="row">Certification status</th>
+                <td>{statusLabel(example.current)}</td>
+              </tr>
+              <tr>
+                <th scope="row">Emission</th>
+                <td>{formatNumber(example.emission, 3)} g/hr</td>
+              </tr>
+              <tr>
+                <th scope="row">HHV efficiency</th>
+                <td>{formatNumber(example.efficiency, 2)}%</td>
+              </tr>
+              <tr>
+                <th scope="row">Model line</th>
+                <td><a href={example.url}>{example.model}</a>{example.manufacturer ? ` — ${example.manufacturer}` : ""}</td>
+              </tr>
+            </>
+          ) : (
+            <tr>
+              <td colspan="2">No room-heater model line in this snapshot has a model number, a g/hr emission, and an HHV efficiency together.</td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      {countSentence}
+      {" "}
+      Full lists:
+      <a href="/catalytic-wood-stoves/">catalytic wood stoves</a>,
+      <a href="/non-catalytic-wood-stoves/">non-catalytic wood stoves</a>,
+      <a href="/hybrid-wood-stoves/">hybrid wood stoves</a>,
+      and <a href="/pellet-stoves/">pellet stoves</a>.
+    </p>
+    {sentences.map((sentence) => <p>{sentence}</p>)}
     <h2 id="name-aliases">Retail names linked to a model line</h2>
     <p>
       {exampleAliases.length ? (

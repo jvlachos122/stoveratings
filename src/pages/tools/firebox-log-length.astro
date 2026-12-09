@@ -7,22 +7,26 @@ import {
   ALLOWANCE_SENTENCE,
   FIELD_SENTENCE,
   LENGTH_TABLE_CAPTION,
+  LOG_H1,
   LOG_PAGE,
+  LOG_TITLE,
   LINE_PLACEHOLDER,
   RESULT_PLACEHOLDER,
   VOLUME_TABLE_CAPTION,
   exampleCaption,
   exampleRows,
   logAnswer,
+  logExampleLead,
   logFaqs,
   logNotes,
   logSources,
+  logWorkedExample,
   smallBandSentence,
   standardLengthRows,
   volumeTableRows,
   woodLineOptions,
 } from "../../lib/firebox-log-length.js";
-import { formatCount, metaDescription } from "../../lib/format.js";
+import { formatCount, formatNumber, metaDescription } from "../../lib/format.js";
 import { faqLd, webAppLd } from "../../lib/schema.js";
 
 const date = catalog.meta.snapshotDate;
@@ -30,41 +34,24 @@ const sentences = logAnswer(catalog.stoves, date);
 const faqs = logFaqs(catalog.stoves, date);
 const notes = logNotes(catalog.stoves, date);
 const sources = logSources(date);
-const description = metaDescription(sentences);
+const description = metaDescription([
+  "This page returns the longest log from a measured firebox side, and the EPA firebox volume for a model line.",
+  ...sentences,
+]);
 const examples = exampleRows();
+const worked = logWorkedExample(catalog.stoves);
+const exampleLead = logExampleLead(catalog.stoves, date);
 const measures = standardLengthRows();
 const bands = volumeTableRows(catalog.stoves);
 const options = woodLineOptions(catalog.stoves);
 const bandMatch = smallBandSentence(catalog.stoves);
 ---
 
-<Base title="Firebox and log length" description={description} breadcrumbs={[{ href: "/", label: "Home" }, { href: LOG_PAGE, label: "Firebox and log length" }]} jsonLd={[webAppLd("Firebox and log length", description, LOG_PAGE), faqLd(faqs)]}>
+<Base title={LOG_TITLE} description={description} breadcrumbs={[{ href: "/", label: "Home" }, { href: LOG_PAGE, label: "Firebox and log length" }]} jsonLd={[webAppLd("Longest log from a measured firebox side", description, LOG_PAGE), faqLd(faqs)]}>
   <div class="wrap">
-    <h1>Firebox size and log length</h1>
+    <h1>{LOG_H1}</h1>
     <Answer sentences={sentences} />
-    <p>{FIELD_SENTENCE} Measure the inside depth and the inside width, or check the stove manual. {ALLOWANCE_SENTENCE}</p>
     <h2>Longest log from a measured side</h2>
-    <div class="table-wrap">
-      <table>
-        <caption>{exampleCaption()}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Side</th>
-            <th scope="col">Measured</th>
-            <th scope="col">Longest log reported</th>
-          </tr>
-        </thead>
-        <tbody>
-          {examples.map((row) => (
-            <tr>
-              <th scope="row">{row.side}</th>
-              <td>{row.measured}</td>
-              <td>{row.log}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
     <form id="log-form">
       <div class="filters">
         <label>Inside depth (inches)
@@ -78,8 +65,41 @@ const bandMatch = smallBandSentence(catalog.stoves);
     </form>
     <p id="log-result" class="result" aria-live="polite">{RESULT_PLACEHOLDER}</p>
     <noscript>
-      <p>The length result uses the page script. Without that script, the example table above stays as printed, each model-line option below still shows the EPA volume, and the band table is in the page HTML.</p>
+      <p>The length result uses the page script. Without that script, the example table below stays as printed, each model-line option below still shows the EPA volume, and the band table is in the page HTML.</p>
     </noscript>
+    <p>{exampleLead}</p>
+    <div class="table-wrap">
+      <table id="log-example">
+        <caption>{exampleCaption()}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Item</th>
+            <th scope="col">Figure</th>
+          </tr>
+        </thead>
+        <tbody>
+          {worked ? (
+            <>
+              <tr>
+                <th scope="row">Model line</th>
+                <td><a href={worked.url}>{[worked.manufacturer, worked.model].filter(Boolean).join(" ")}</a></td>
+              </tr>
+              <tr>
+                <th scope="row">EPA firebox volume</th>
+                <td>{worked.volumes.map((volume) => `${formatNumber(volume, 3)} cu ft`).join(" and ")}</td>
+              </tr>
+            </>
+          ) : null}
+          {examples.map((row) => (
+            <tr>
+              <th scope="row">Illustrative {row.side.toLowerCase()}</th>
+              <td>{row.measured}; longest log reported {row.log}. Not an EPA figure.</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>{FIELD_SENTENCE} Measure the inside depth and the inside width, or check the stove manual. {ALLOWANCE_SENTENCE}</p>
     <h2>EPA volume for a model line</h2>
     <p>
       The list is currently certified room-heater model lines with a wood-stove row in the {date} snapshot.

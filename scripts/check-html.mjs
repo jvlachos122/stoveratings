@@ -29,11 +29,14 @@ import {
 import {
   LENGTH_TABLE_CAPTION,
   VOLUME_TABLE_CAPTION,
+  LOG_TITLE,
   exampleCaption,
   exampleRows,
   logAnswer,
+  logExampleLead,
   logFaqs,
   logSources,
+  logWorkedExample,
   standardLengthRows,
   volumeTableRows,
 } from "../src/lib/firebox-log-length.js";
@@ -98,6 +101,13 @@ import {
   hybridRowView,
   hybridSentences,
 } from "../src/lib/hybrid-wood.js";
+import {
+  LOOKUP_EXAMPLE_CAPTION,
+  LOOKUP_H1,
+  LOOKUP_TITLE,
+  lookupExample,
+  lookupExampleSentences,
+} from "../src/lib/lookup-copy.js";
 import { woodSubtype } from "../src/lib/lists.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -465,12 +475,53 @@ else {
   }
 }
 
+const lookupFile = files.find((file) => file.endsWith("/lookup/index.html"));
+if (!lookupFile) errors.push("missing lookup page");
+else if (files.some((file) => {
+  const rel = file.slice(dist.length).replaceAll("\\", "/");
+  return rel.startsWith("/lookup/") && rel !== "/lookup/index.html";
+})) {
+  errors.push("lookup: extra URL under /lookup/");
+} else {
+  const html = decodeHtml(readFileSync(lookupFile, "utf8"));
+  const date = catalog.meta.snapshotDate;
+  const example = lookupExample(catalog.stoves);
+  const exampleSentences = lookupExampleSentences(catalog.stoves, date);
+  if (!html.includes(`<title>${LOOKUP_TITLE} · ${siteMeta.name}</title>`)) errors.push("lookup: title");
+  if (!html.includes(`<h1>${LOOKUP_H1}</h1>`)) errors.push("lookup: h1");
+  if (!html.includes('rel="canonical" href="https://stoveratings.com/lookup/"')) errors.push("lookup: canonical");
+  if (!html.includes('id="lookup-q"')) errors.push("lookup: tool missing");
+  if (!html.includes('class="answer"')) errors.push("lookup: answer box");
+  const answer = html.match(/<div class="answer">([\s\S]*?)<\/div>/);
+  const paragraphs = answer ? answer[1].match(/<p>/g) : [];
+  if (!paragraphs || paragraphs.length < 1 || paragraphs.length > 3) errors.push("lookup: answer box sentences");
+  for (const sentence of exampleSentences) {
+    if (!html.includes(sentence)) errors.push("lookup: example sentence missing");
+  }
+  const toolAt = html.indexOf('id="lookup-q"');
+  const answerAt = html.indexOf('class="answer"');
+  const tableAt = html.indexOf('id="lookup-example"');
+  if (toolAt < 0 || answerAt < toolAt || tableAt < answerAt) errors.push("lookup: tool is not before the worked example");
+  if (!html.includes(LOOKUP_EXAMPLE_CAPTION)) errors.push("lookup: example caption");
+  if (!example) errors.push("lookup: no snapshot example");
+  else if (!html.includes(`href="${example.url}"`) || !html.includes(example.token)) errors.push("lookup: example row missing");
+  if (html.includes("cfpub.epa.gov")) errors.push("lookup: EPA application host");
+  if (html.includes('content="noindex"')) errors.push("lookup: unexpected noindex");
+  const mainStart = html.indexOf("<main");
+  const mainEnd = html.indexOf("</main>");
+  const main = mainStart >= 0 && mainEnd > mainStart ? html.slice(mainStart, mainEnd) : "";
+  if (/\bbest\b/i.test(main) || /\brecommend/i.test(main) || /\bprices?\b/i.test(main) || /\bmsrp\b/i.test(main)) {
+    errors.push("lookup: banned wording");
+  }
+}
+
 const logLength = files.find((file) => file.endsWith("/tools/firebox-log-length/index.html"));
 if (!logLength) errors.push("missing firebox log length page");
 else {
   const html = decodeHtml(readFileSync(logLength, "utf8"));
   const stoves = JSON.parse(readFileSync(join(root, "data/stoves.json"), "utf8"));
   const meta = JSON.parse(readFileSync(join(root, "data/meta.json"), "utf8"));
+  if (!html.includes(`<title>${LOG_TITLE} · ${siteMeta.name}</title>`)) errors.push("log length: title");
   if (!html.includes('class="answer"')) errors.push("log length: answer box");
   const answer = html.match(/<div class="answer">([\s\S]*?)<\/div>/);
   const paragraphs = answer ? answer[1].match(/<p>/g) : [];
@@ -478,6 +529,14 @@ else {
   for (const sentence of logAnswer(stoves, meta.snapshotDate)) {
     if (!html.includes(sentence)) errors.push("log length: answer sentence missing");
   }
+  const answerAt = html.indexOf('class="answer"');
+  const formAt = html.indexOf('id="log-form"');
+  const exampleAt = html.indexOf('id="log-example"');
+  if (answerAt < 0 || formAt < answerAt || exampleAt < formAt) errors.push("log length: tool is not above the worked example");
+  if (!html.includes(logExampleLead(stoves, meta.snapshotDate))) errors.push("log length: example lead");
+  const worked = logWorkedExample(stoves);
+  if (!worked) errors.push("log length: no snapshot example");
+  else if (!html.includes(`href="${worked.url}"`)) errors.push("log length: example model link");
   if (!html.includes(exampleCaption())) errors.push("log length: example caption");
   for (const row of exampleRows()) {
     if (!html.includes(row.measured) || !html.includes(row.log)) errors.push(`log length: example ${row.side}`);
