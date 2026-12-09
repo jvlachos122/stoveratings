@@ -7,6 +7,9 @@ import { modelLineCount, splitSmallWoodRows } from "./small-wood-stoves.js";
 import { site } from "./site.js";
 
 export const LOG_PAGE = "/tools/firebox-log-length/";
+export const LOG_TITLE = "Firebox and log length: max log from a measured side";
+export const LOG_H1 = "Firebox size and log length";
+export const LOG_TITLE_LIMIT = 65;
 export const FIREBOX_COLUMN = "Firebox Volume (Cubic Feet)";
 export const LOG_RETRIEVED = "2026-11-15";
 export const LOG_ALLOWANCE_INCHES = 4;
@@ -160,6 +163,46 @@ export function exampleRows() {
       log: result.fit == null ? "No positive length" : inchesPhrase(result.fit),
     };
   });
+}
+
+/** First currently certified wood line with a listed volume, by manufacturer, model, then id. */
+export function logWorkedExample(stoves) {
+  const lines = [];
+  for (const line of currentWoodLines(stoves)) {
+    const volumes = listedVolumes(line);
+    if (!volumes.length) continue;
+    lines.push({ line, volumes });
+  }
+  lines.sort((left, right) => (
+    String(left.line.stove.manufacturer || "").localeCompare(String(right.line.stove.manufacturer || ""), "en")
+    || String(left.line.stove.model || "").localeCompare(String(right.line.stove.model || ""), "en")
+    || String(left.line.stove.id || "").localeCompare(String(right.line.stove.id || ""))
+  ));
+  const picked = lines[0];
+  if (!picked) return null;
+  const depth = fitLength(EXAMPLE_DEPTH);
+  const width = fitLength(EXAMPLE_WIDTH);
+  return {
+    id: picked.line.stove.id,
+    manufacturer: String(picked.line.stove.manufacturer || "").trim(),
+    model: String(picked.line.stove.model || "").trim(),
+    url: picked.line.stove.url || "",
+    volumes: picked.volumes,
+    depthInches: EXAMPLE_DEPTH,
+    widthInches: EXAMPLE_WIDTH,
+    depthLog: depth.fit,
+    widthLog: width.fit,
+  };
+}
+
+export function logExampleLead(stoves, snapshotDate) {
+  const example = logWorkedExample(stoves);
+  const sides = `The inside depth of ${inchesPhrase(EXAMPLE_DEPTH)} and the inside width of ${inchesPhrase(EXAMPLE_WIDTH)} are an illustration, not an EPA measurement`;
+  if (!example) {
+    return `No currently certified wood-stove model line in the snapshot dated ${snapshotDate} lists a firebox volume. ${sides}.`;
+  }
+  const name = [example.manufacturer, example.model].filter(Boolean).join(" ");
+  return `EPA lists a firebox volume of ${volumeWords(example.volumes)} for ${name} in the snapshot dated ${snapshotDate}. ${sides} and not that model line's dimensions. The longest log on each illustrated side is that side minus ${inchesPhrase(LOG_ALLOWANCE_INCHES)}.`;
 }
 
 export function standardLengthRows() {
