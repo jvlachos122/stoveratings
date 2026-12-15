@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { brandHubAnswer, brandHubComparisons, brandHubDescription, brandHubFacts, brandHubH1, brandHubTitle, technologyCounts, technologyPhrase } from "../src/lib/brand-hub-facts.js";
+import { brandHubAnswer, brandHubAnswerParts, brandHubComparisons, brandHubDescription, brandHubFacts, brandHubH1, brandHubTitle, technologyCounts, technologyPhrase } from "../src/lib/brand-hub-facts.js";
 import {
   BRAND_HUB_SORT,
   brandHubCaption,
@@ -123,11 +123,19 @@ test("answer-box numbers match an offline recompute, including historical-only b
     assert.deepEqual(fromModule.highest?.models ?? [], facts.highest?.models ?? [], slug);
     assert.deepEqual(fromModule.split, facts.split, slug);
     const answer = brandHubAnswer(brand, lines, snapshotDate);
-    assert.ok(answer.length >= 1 && answer.length <= 3, slug);
+    assert.ok(answer.length >= 1 && answer.length <= 2, slug);
     const text = answer.join(" ");
     assertFacts(text, lines, facts);
+    assert.match(text, /check a model number/);
     assert.match(text, new RegExp(`snapshot ${snapshotDate}`));
     assert.doesNotMatch(text, banned, slug);
+    const hrefs = brandHubAnswerParts(brand, lines, snapshotDate).flat().map((part) => part.href).filter(Boolean);
+    assert.equal(hrefs.includes("/lookup/"), true, slug);
+    const urls = new Set(lines.map((stove) => stove.url));
+    for (const href of hrefs) {
+      if (href === "/lookup/") continue;
+      assert.equal(urls.has(href), true, `${slug} ${href}`);
+    }
     const description = brandHubDescription(brand, lines, snapshotDate);
     assert.ok(description.length <= 180, `${slug} ${description.length}`);
     assert.ok(description.includes(formatCount(facts.current)), slug);
@@ -158,13 +166,20 @@ test("every brand title is computed, stays within 65 characters, and does not in
       assert.match(title, /none current|none currently certified/, brand.slug);
       assert.doesNotMatch(title, /g\/hr/, brand.slug);
       if (title.includes("previously certified")) assert.ok(title.includes(formatCount(facts.previous)), title);
+    } else if (facts.lowest && facts.highest) {
+      withRate += 1;
+      assert.match(title, /g\/hr and efficiency/, brand.slug);
+      assert.doesNotMatch(title, /\d+(\.\d+)? g\/hr/, brand.slug);
+      assert.ok(title.includes(formatCount(facts.current)), title);
     } else if (facts.lowest) {
       withRate += 1;
-      assert.ok(title.includes(formatNumber(facts.lowest.value, 3)), title);
+      assert.match(title, /g\/hr/, brand.slug);
+      assert.doesNotMatch(title, /efficiency/, brand.slug);
+      assert.doesNotMatch(title, /\d+(\.\d+)? g\/hr/, brand.slug);
       assert.ok(title.includes(formatCount(facts.current)), title);
     } else {
-      assert.match(title, /HHV|not listed/, brand.slug);
-      assert.doesNotMatch(title, /g\/hr/, brand.slug);
+      assert.match(title, /efficiency|not listed/, brand.slug);
+      assert.doesNotMatch(title, /\d+(\.\d+)? g\/hr/, brand.slug);
       assert.ok(title.includes(formatCount(facts.current)), title);
     }
   }
@@ -175,7 +190,7 @@ test("every brand title is computed, stays within 65 characters, and does not in
   const blazeLines = linesFor("blaze-king");
   assert.equal(
     brandHubTitle(blaze, blazeLines),
-    `${blaze.name} wood stoves: ${formatCount(blazeFacts.current)} EPA-certified models, lowest ${formatNumber(blazeFacts.lowest.value, 3)} g/hr`,
+    `${blaze.name} wood stoves: ${formatCount(blazeFacts.current)} EPA-certified, g/hr and efficiency`,
   );
   assert.equal(brandHubH1(blaze, blazeLines), `${blaze.name} wood stoves`);
   const hht = brands.find((brand) => brand.slug === "hearth-and-home-technologies");
@@ -210,7 +225,8 @@ test("a missing HHV efficiency is not listed and is not turned into a number", (
   assert.doesNotMatch(answer, /\b0 percent\b/);
   assert.doesNotMatch(answer, /\d+(\.\d+)? percent/);
   const title = brandHubTitle(brand, lines);
-  assert.match(title, /lowest 1\.2 g\/hr/);
+  assert.match(title, /EPA-certified, g\/hr$/);
+  assert.doesNotMatch(title, /1\.2/);
   assert.doesNotMatch(title, /%/);
   const description = brandHubDescription(brand, lines, snapshotDate);
   assert.match(description, /HHV efficiency is not listed/);

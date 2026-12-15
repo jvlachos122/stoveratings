@@ -23,26 +23,27 @@ function typeSplit(lines) {
   return counts;
 }
 
+function factLinks(pool, value, key) {
+  return pool
+    .filter((stove) => stove[key] === value)
+    .sort((a, b) => a.model.localeCompare(b.model) || String(a.id || "").localeCompare(String(b.id || "")))
+    .map((stove) => ({ model: stove.model, url: stove.url || "" }));
+}
+
 function lowestGhr(lines) {
   const pool = lines.filter((stove) => stove.emission != null && stove.emissionUnit === "g/hr");
   if (!pool.length) return null;
   const value = Math.min(...pool.map((stove) => stove.emission));
-  const models = pool
-    .filter((stove) => stove.emission === value)
-    .sort((a, b) => a.model.localeCompare(b.model))
-    .map((stove) => stove.model);
-  return { value, models };
+  const links = factLinks(pool, value, "emission");
+  return { value, models: links.map((link) => link.model), links };
 }
 
 function highestEfficiency(lines) {
   const pool = lines.filter((stove) => stove.efficiency != null);
   if (!pool.length) return null;
   const value = Math.max(...pool.map((stove) => stove.efficiency));
-  const models = pool
-    .filter((stove) => stove.efficiency === value)
-    .sort((a, b) => a.model.localeCompare(b.model))
-    .map((stove) => stove.model);
-  return { value, models };
+  const links = factLinks(pool, value, "efficiency");
+  return { value, models: links.map((link) => link.model), links };
 }
 
 export function brandHubFacts(lines) {
@@ -113,18 +114,59 @@ function scopeLines(lines, facts) {
   return facts.historicalOnly ? lines || [] : current;
 }
 
-function factsSentence(lines, facts) {
+function linkedNames(links) {
+  const items = links || [];
+  const parts = [];
+  items.forEach((item, index) => {
+    if (index > 0) {
+      const last = index === items.length - 1;
+      parts.push({ text: items.length === 2 ? " and " : last ? ", and " : ", " });
+    }
+    const part = { text: item.model };
+    if (item.url) part.href = item.url;
+    parts.push(part);
+  });
+  return parts;
+}
+
+function lookupTail(snapshotDate) {
+  return [
+    { text: "; " },
+    { text: "check a model number", href: "/lookup/" },
+    { text: ` in the EPA Certified Wood Heater Database snapshot ${snapshotDate}.` },
+  ];
+}
+
+function factsParts(lines, facts, snapshotDate) {
   const split = technologyPhrase(technologyCounts(scopeLines(lines, facts))) || "not classified";
   if (facts.historicalOnly) {
-    return `No currently certified model line is listed, so a lowest g/hr and a highest HHV efficiency are not listed, and the previously certified model lines are ${split}.`;
+    return [
+      {
+        text: `No currently certified model line is listed, so a lowest g/hr and a highest HHV efficiency are not listed, and the previously certified model lines are ${split}`,
+      },
+      ...lookupTail(snapshotDate),
+    ];
   }
   const ghr = facts.lowest
-    ? `the lowest g/hr is ${formatNumber(facts.lowest.value, 3)} on ${joinList(facts.lowest.models)}`
-    : "a g/hr emission rate is not listed";
+    ? [{ text: `the lowest g/hr is ${formatNumber(facts.lowest.value, 3)} on ` }, ...linkedNames(facts.lowest.links)]
+    : [{ text: "a g/hr emission rate is not listed" }];
   const efficiency = facts.highest
-    ? `the highest HHV efficiency is ${formatNumber(facts.highest.value, 2)} percent on ${joinList(facts.highest.models)}`
-    : "HHV efficiency is not listed";
-  return `Among currently certified model lines, ${ghr}, ${efficiency}, and the lines are ${split}.`;
+    ? [{ text: `the highest HHV efficiency is ${formatNumber(facts.highest.value, 2)} percent on ` }, ...linkedNames(facts.highest.links)]
+    : [{ text: "HHV efficiency is not listed" }];
+  return [
+    { text: "Among currently certified model lines, " },
+    ...ghr,
+    { text: ", " },
+    ...efficiency,
+    { text: `, and the lines are ${split}` },
+    ...lookupTail(snapshotDate),
+  ];
+}
+
+export function brandHubAnswerParts(brand, lines, snapshotDate) {
+  const facts = brandHubFacts(lines);
+  const counts = brandAnswer(brand, lines || [], snapshotDate)[0];
+  return [[{ text: counts }], factsParts(lines, facts, snapshotDate)];
 }
 
 function titleNoun(facts) {
@@ -153,8 +195,7 @@ function exactTitle(head, rests) {
 }
 
 export function brandHubAnswer(brand, lines, snapshotDate) {
-  const base = brandAnswer(brand, lines, snapshotDate);
-  return [base[0], factsSentence(lines, brandHubFacts(lines)), base[1]];
+  return brandHubAnswerParts(brand, lines, snapshotDate).map((parts) => parts.map((part) => part.text).join(""));
 }
 
 export function brandHubH1(brand, lines) {
@@ -228,26 +269,15 @@ export function brandHubTitle(brand, lines) {
   const count = formatCount(facts.current);
   const certifiedWord = noun.startsWith("model") ? noun : facts.current === 1 ? "model" : "models";
   const heads = titleHeads(name, noun);
-  let rests;
-  if (facts.lowest) {
-    const rate = formatNumber(facts.lowest.value, 3);
-    rests = [
-      `${count} EPA-certified ${certifiedWord}, lowest ${rate} g/hr`,
-      `${count} EPA-certified, lowest ${rate} g/hr`,
-      `${count} certified, lowest ${rate} g/hr`,
-    ];
-  } else if (facts.highest) {
-    const efficiency = formatNumber(facts.highest.value, 2);
-    rests = [
-      `${count} EPA-certified ${certifiedWord}, ${efficiency}% HHV`,
-      `${count} certified, ${efficiency}% HHV`,
-    ];
-  } else {
-    rests = [
-      `${count} EPA-certified ${certifiedWord}, g/hr not listed`,
-      `${count} certified, g/hr not listed`,
-    ];
-  }
+  let metrics = "g/hr not listed";
+  if (facts.lowest && facts.highest) metrics = "g/hr and efficiency";
+  else if (facts.lowest) metrics = "g/hr";
+  else if (facts.highest) metrics = "efficiency";
+  const rests = [
+    `${count} EPA-certified ${certifiedWord}, ${metrics}`,
+    `${count} EPA-certified, ${metrics}`,
+    `${count} certified, ${metrics}`,
+  ];
   for (const head of heads) {
     const exact = exactTitle(head, rests);
     if (exact) return exact;
