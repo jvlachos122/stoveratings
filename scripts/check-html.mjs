@@ -69,7 +69,7 @@ import {
   isOfficialBurnUrl,
 } from "../src/lib/burn-rules.js";
 import { catalog, stovesForBrand } from "../src/lib/catalog.js";
-import { brandHubAnswer, brandHubDescription, brandHubH1, brandHubTitle } from "../src/lib/brand-hub-facts.js";
+import { brandHubAnswer, brandHubAnswerParts, brandHubDescription, brandHubH1, brandHubTitle } from "../src/lib/brand-hub-facts.js";
 import {
   brandFamilyCaption,
   brandsUnderParent,
@@ -1303,11 +1303,18 @@ for (const brand of catalog.brands) {
   if (!html.includes('class="answer"')) errors.push(`${brand.url}: answer box`);
   const answer = html.match(/<div class="answer">([\s\S]*?)<\/div>/);
   const paragraphs = answer ? answer[1].match(/<p>/g) : [];
-  if (!paragraphs || paragraphs.length < 1 || paragraphs.length > 3) errors.push(`${brand.url}: answer box sentences`);
+  if (!paragraphs || paragraphs.length < 1 || paragraphs.length > 2) errors.push(`${brand.url}: answer box sentences`);
+  const answerText = answer ? answer[1].replace(/<[^>]+>/g, "") : "";
   for (const sentence of sentences) {
-    if (!html.includes(sentence)) errors.push(`${brand.url}: answer sentence missing`);
+    if (!answerText.includes(sentence)) errors.push(`${brand.url}: answer sentence missing`);
   }
-  if (answer && brandBanned.test(answer[1])) errors.push(`${brand.url}: banned wording`);
+  if (answer && brandBanned.test(answerText)) errors.push(`${brand.url}: banned wording`);
+  if (!answer || !answer[1].includes('href="/lookup/"') || !answerText.includes("check a model number")) {
+    errors.push(`${brand.url}: lookup link`);
+  }
+  for (const part of brandHubAnswerParts(brand, lines, catalog.meta.snapshotDate).flat()) {
+    if (part.href && !answer?.[1].includes(`href="${part.href}"`)) errors.push(`${brand.url}: answer link ${part.href}`);
+  }
   const currentLines = lines.filter((stove) => stove.current);
   const previousLines = lines.filter((stove) => !stove.current);
   const answerAt = html.indexOf('class="answer"');
