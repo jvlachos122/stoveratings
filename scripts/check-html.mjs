@@ -108,7 +108,9 @@ import {
   lookupExample,
   lookupExampleSentences,
 } from "../src/lib/lookup-copy.js";
-import { woodSubtype } from "../src/lib/lists.js";
+import { pelletFireboxListed, pelletListSentences, pelletModelLines } from "../src/lib/pellet-list.js";
+import { bandCountSentence, bandTableRows, cutoffSentence } from "../src/lib/size-bands.js";
+import { pelletStoves, woodSubtype } from "../src/lib/lists.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(root, "dist");
@@ -935,6 +937,21 @@ else {
   const answerAt = html.indexOf('class="answer"');
   const tableAt = html.indexOf('id="insert-finder-table"');
   if (answerAt < 0 || tableAt < answerAt) errors.push("inserts: answer box is not before the finder table");
+  const bandItems = rows.map((row) => row.test);
+  const bandSentence = bandCountSentence("currently certified wood-stove insert row", bandItems, catalog.meta.snapshotDate);
+  if (!html.includes(bandSentence)) errors.push("inserts: band sentence missing");
+  const insertSize = html.match(/<table id="insert-size-table">[\s\S]*?<\/table>/);
+  if (!insertSize) errors.push("inserts: size table missing");
+  else {
+    if (!insertSize[0].includes(cutoffSentence())) errors.push("inserts: size caption");
+    for (const band of bandTableRows(bandItems)) {
+      if (!insertSize[0].includes(`<th scope="row">${band.label}</th>`) || !insertSize[0].includes(`>${formatCount(band.count)}<`)) {
+        errors.push(`inserts: size row ${band.id}`);
+      }
+    }
+  }
+  const sizeAt = html.indexOf('id="insert-size-table"');
+  if (sizeAt < answerAt || tableAt < sizeAt) errors.push("inserts: size table is not between the answer and the finder");
   const table = html.match(/<table id="insert-finder-table">[\s\S]*?<\/table>/);
   if (!table) errors.push("inserts: finder table missing");
   else {
@@ -1282,6 +1299,64 @@ else if (files.some((file) => {
   if (!moduleScripts.every((src) => src.startsWith("/") && !src.startsWith("//"))) {
     errors.push("hybrid: off-site script");
   }
+}
+
+const pelletFile = files.find((file) => file.endsWith("/pellet-stoves/index.html"));
+if (!pelletFile) errors.push("missing pellet stoves page");
+else if (files.some((file) => {
+  const rel = file.slice(dist.length).replaceAll("\\", "/");
+  return rel.startsWith("/pellet-stoves/") && rel !== "/pellet-stoves/index.html";
+})) {
+  errors.push("pellet: extra URL under /pellet-stoves/");
+} else {
+  const html = decodeHtml(readFileSync(pelletFile, "utf8"));
+  const date = catalog.meta.snapshotDate;
+  const sentences = pelletListSentences(catalog.stoves, date);
+  const lines = pelletModelLines(catalog.stoves);
+  const listed = pelletFireboxListed(catalog.stoves);
+  if (!html.includes("<title>Pellet stoves · StoveRatings</title>")) errors.push("pellet: title");
+  if (!html.includes("<h1>Pellet stoves</h1>")) errors.push("pellet: h1");
+  if (!html.includes('rel="canonical" href="https://stoveratings.com/pellet-stoves/"')) errors.push("pellet: canonical");
+  if (!html.includes('class="answer"')) errors.push("pellet: answer box");
+  const answer = html.match(/<div class="answer">([\s\S]*?)<\/div>/);
+  const paragraphs = answer ? answer[1].match(/<p>/g) : [];
+  if (!paragraphs || paragraphs.length < 1 || paragraphs.length > 2) errors.push("pellet: answer box sentences");
+  for (const sentence of sentences) {
+    if (!html.includes(sentence)) errors.push("pellet: answer sentence missing");
+  }
+  const answerAt = html.indexOf('class="answer"');
+  const tableAt = html.indexOf('id="pellet-finder-table"');
+  if (answerAt < 0 || tableAt < answerAt) errors.push("pellet: answer box is not before the finder");
+  const table = html.match(/<table id="pellet-finder-table">[\s\S]*?<\/table>/);
+  if (!table) errors.push("pellet: finder table missing");
+  else {
+    const body = table[0].match(/<tbody id="pellet-finder-rows">([\s\S]*?)<\/tbody>/);
+    const rendered = body ? body[1].match(/<tr\b/g) || [] : [];
+    if (rendered.length !== lines.length) errors.push(`pellet: ${rendered.length} table rows != ${lines.length}`);
+    if (!rendered.length) errors.push("pellet: no-JS list is empty");
+    for (const stove of lines) {
+      if (!table[0].includes(`href="${stove.url}"`)) errors.push(`pellet: missing ${stove.url}`);
+    }
+  }
+  const unreported = html.match(/<tbody id="pellet-finder-unreported-rows">([\s\S]*?)<\/tbody>/);
+  const unreportedRows = unreported ? unreported[1].match(/<tr\b/g) || [] : [];
+  if (!unreported || unreportedRows.length !== 0) errors.push("pellet: unreported table is not an empty no-JS bucket");
+  if (!html.includes("<noscript>")) errors.push("pellet: noscript");
+  if (!listed) {
+    if (html.includes('id="pellet-size-table"')) errors.push("pellet: size table without a listed firebox");
+    if (html.includes('id="pellet-firebox-min"')) errors.push("pellet: firebox filter without a listed firebox");
+  } else if (!html.includes('id="pellet-size-table"') || !html.includes(cutoffSentence())) {
+    errors.push("pellet: missing size table");
+  }
+  for (const stove of pelletStoves(catalog.stoves).previous) {
+    if (!html.includes(`href="${stove.url}"`)) errors.push(`pellet: missing previous ${stove.url}`);
+  }
+  if (html.includes("cfpub.epa.gov")) errors.push("pellet: EPA application host");
+  if (html.includes('content="noindex"')) errors.push("pellet: unexpected noindex");
+  const mainStart = html.indexOf("<main");
+  const mainEnd = html.indexOf("</main>");
+  const main = mainStart >= 0 && mainEnd > mainStart ? html.slice(mainStart, mainEnd) : "";
+  if (/\bbest\b/i.test(main) || /\brecommend/i.test(main) || /\btop-rated\b/i.test(main)) errors.push("pellet: banned wording");
 }
 
 const brandBanned = /\b(best|top-rated|recommend\w*|rankings?|scores?)\b/i;

@@ -355,13 +355,14 @@ test("the filter keeps every row when the script is absent and does not drop a b
   assert.match(component, /without that script/);
   assert.match(component, /rows\.map/);
   assert.match(component, /method="get"/);
-  assert.match(component, /action="\/hybrid-wood-stoves\/"/);
-  assert.match(component, /id="hybrid-finder-rows"/);
-  assert.match(component, /<tbody id="hybrid-finder-unreported-rows"><\/tbody>/);
+  assert.match(component, /idPrefix = "hybrid"/);
+  assert.match(component, /action = "\/hybrid-wood-stoves\/"/);
+  assert.match(component, /finder-rows/);
+  assert.match(component, /finder-unreported-rows/);
   assert.doesNotMatch(page, /searchParams|URLSearchParams/);
   assert.match(page, /<h1>Hybrid wood stoves<\/h1>/);
   assert.match(page, /title="Hybrid wood stoves"/);
-  assert.match(component, /mountHybridFinder/);
+  assert.match(component, /mountFinders/);
 
   const listeners = new Map();
   const elements = new Map();
