@@ -18,6 +18,11 @@ export function pelletCaption(mode) {
   return `Currently certified pellet-stove model lines, ${found.caption}`;
 }
 
+export function pelletSortModes(listedFirebox) {
+  if (listedFirebox) return SORT_MODES;
+  return SORT_MODES.filter((mode) => !mode.value.startsWith("firebox"));
+}
+
 export function pelletFilterHelp(flags) {
   const parts = ["The table starts with every currently certified pellet-stove model line. Filters narrow it in your browser."];
   if (flags?.heat) parts.push("Heat output matches when the listed range overlaps the minimum and maximum.");
@@ -25,7 +30,9 @@ export function pelletFilterHelp(flags) {
   if (!flags?.firebox) {
     parts.push("EPA does not list a firebox volume in cubic feet for these lines, so there is no firebox filter and no small, mid, or large band.");
   }
-  parts.push("A blank cell does not match a number and is not zero. Model lines with that field blank stay under Not listed.");
+  parts.push(flags?.firebox
+    ? "A blank cell does not match a number and is not zero. Model lines with that field blank stay under Not listed."
+    : "A blank heat output does not match a number and is not zero.");
   return parts.join(" ");
 }
 

@@ -28,6 +28,7 @@ const {
   showFirebox = true,
   rowView = hybridRowView,
   sortMode = HYBRID_SORT,
+  sortModes = SORT_MODES,
 } = Astro.props;
 const emissionLabel = emissionHeader(rows);
 const formId = `${idPrefix}-finder`;
@@ -60,7 +61,7 @@ const formId = `${idPrefix}-finder`;
       ) : null}
       <label>Sort
         <select id={`${idPrefix}-sort`} name="sort">
-          {SORT_MODES.map((mode) => <option value={mode.value} selected={mode.value === sortMode}>{mode.label}</option>)}
+          {sortModes.map((mode) => <option value={mode.value} selected={mode.value === sortMode}>{mode.label}</option>)}
         </select>
       </label>
     </div>
@@ -92,9 +93,13 @@ const formId = `${idPrefix}-finder`;
             <button type="button" class="sort-button" data-sort="heat" data-default="desc">Heat output</button>
           </th>
           {showFirebox ? (
-            <th scope="col" class="num" data-sort-key="firebox" aria-sort="none">
-              <button type="button" class="sort-button" data-sort="firebox" data-default="asc">Firebox</button>
-            </th>
+            flags?.firebox ? (
+              <th scope="col" class="num" data-sort-key="firebox" aria-sort="none">
+                <button type="button" class="sort-button" data-sort="firebox" data-default="asc">Firebox</button>
+              </th>
+            ) : (
+              <th scope="col" class="num"><a href="/glossary/#firebox-volume">Firebox</a></th>
+            )
           ) : null}
           {showSize ? <th scope="col">Size</th> : null}
           <th scope="col"><a href="/glossary/#certified-fuel">Fuel</a></th>
