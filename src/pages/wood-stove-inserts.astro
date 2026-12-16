@@ -2,6 +2,7 @@
 import Answer from "../components/Answer.astro";
 import DataNote from "../components/DataNote.astro";
 import InsertFinder from "../components/InsertFinder.astro";
+import SizeBandTable from "../components/SizeBandTable.astro";
 import EtsyNote from "../components/EtsyNote.astro";
 import LogoxNote from "../components/LogoxNote.astro";
 import Sections from "../components/Sections.astro";
@@ -21,6 +22,7 @@ import {
 } from "../lib/insert-finder.js";
 import { inserts } from "../lib/lists.js";
 import { articleLd, webAppLd } from "../lib/schema.js";
+import { bandCountSentence, bandTableRows, cutoffSentence } from "../lib/size-bands.js";
 
 const date = catalog.meta.snapshotDate;
 const groups = inserts(catalog.stoves, "Wood Stove");
@@ -31,6 +33,9 @@ const notes = [...insertDataNotes, ...insertFinderNotes(catalog.stoves)];
 const description = metaDescription(sentences);
 const title = insertListTitle(catalog.stoves);
 const lead = previousSectionLead(catalog.stoves);
+const bandItems = rows.map((row) => row.test);
+const bandSentence = bandCountSentence("currently certified wood-stove insert row", bandItems, date);
+const bandCaption = `Currently certified wood-stove insert rows by listed firebox volume. ${cutoffSentence()}`;
 ---
 
 <Base title={title} description={description} breadcrumbs={[{ href: "/", label: "Home" }, { href: "/wood-stove-inserts/", label: "Wood stove inserts" }]} jsonLd={[articleLd(INSERT_H1, description, "/wood-stove-inserts/", date), webAppLd("Wood stove insert finder", description, "/wood-stove-inserts/")]}>
@@ -41,6 +46,9 @@ const lead = previousSectionLead(catalog.stoves);
       The <a href="/tools/stove-size-calculator/">stove size calculator</a> compares a planning BTU/hr range with the heat output EPA listed.
       The <a href="/tools/firebox-log-length/">firebox and log length</a> page does not turn a cubic-foot volume into a piece length.
     </p>
+    <p>{bandSentence}</p>
+    <h2>Firebox size</h2>
+    <SizeBandTable id="insert-size-table" caption={bandCaption} rows={bandTableRows(bandItems)} countHeader="Currently certified rows" />
     <InsertFinder rows={rows} flags={flags} emissionLabel={emissionHeader(rows)} />
     <p>{lead} Pellet names are on <a href="/pellet-stove-inserts/">pellet stove inserts</a>.</p>
     <Sections sections={[

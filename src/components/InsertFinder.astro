@@ -8,6 +8,7 @@ import {
   subtypeOptions,
 } from "../lib/insert-finder.js";
 import { brandModelLabel } from "../lib/model-neighbors.js";
+import { sizeLabel } from "../lib/size-bands.js";
 
 const { rows = [], flags, emissionLabel = "Emission" } = Astro.props;
 const options = subtypeOptions(rows);
@@ -85,6 +86,7 @@ const status = finderStatusText(rows.length, rows.length);
           <th scope="col" class="num" data-sort-key="firebox" aria-sort="none">
             <button type="button" class="sort-button" data-sort="firebox" data-default="asc">Firebox</button>
           </th>
+          <th scope="col">Size</th>
           <th scope="col">Catalytic, non-catalytic, or hybrid</th>
         </tr>
       </thead>
@@ -101,6 +103,7 @@ const status = finderStatusText(rows.length, rows.length);
               <td class="num">{view.efficiency}</td>
               <td class="num">{view.heat}</td>
               <td class="num">{view.firebox}</td>
+              <td>{sizeLabel(row.test)}</td>
               <td>{view.subtype}</td>
             </tr>
           );
@@ -116,6 +119,7 @@ const status = finderStatusText(rows.length, rows.length);
     <a href="/glossary/#btu-hr">heat output</a>,
     <a href="/glossary/#firebox-volume">firebox volume</a>,
     and <a href="/glossary/#epa-subtype">EPA subtype</a>.
+    Size reads the listed firebox volume. A blank volume is Not listed.
   </p>
 </section>
 <script>

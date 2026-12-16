@@ -3,11 +3,12 @@ import Answer from "../components/Answer.astro";
 import DataNote from "../components/DataNote.astro";
 import EtsyNote from "../components/EtsyNote.astro";
 import HybridFinder from "../components/HybridFinder.astro";
+import SizeBandTable from "../components/SizeBandTable.astro";
 import LogoxNote from "../components/LogoxNote.astro";
 import Sections from "../components/Sections.astro";
 import Base from "../layouts/Base.astro";
 import { catalog } from "../lib/catalog.js";
-import { formatCount, formatNumber, metaDescription } from "../lib/format.js";
+import { formatNumber, metaDescription } from "../lib/format.js";
 import {
   hybridBandCaption,
   hybridBandTableRows,
@@ -44,27 +45,7 @@ const toolName = "Hybrid wood stove filters";
     </p>
     <p>EPA's current room-heater rows also include {pelletHybrid.length} hybrid pellet model lines. Those are listed with <a href="/pellet-stoves/">pellet stoves</a>. Model lines whose names indicate an insert are on <a href="/wood-stove-inserts/">wood stove inserts</a>. Counts and medians for all three subtypes are on <a href="/catalytic-vs-non-catalytic/">catalytic, non-catalytic, and hybrid</a>.</p>
     <h2>Firebox size</h2>
-    <div class="table-wrap">
-      <table id="hybrid-size-table">
-        <caption>{hybridBandCaption()}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Size</th>
-            <th scope="col">Listed firebox volume</th>
-            <th scope="col" class="num">Currently certified model lines</th>
-          </tr>
-        </thead>
-        <tbody>
-          {bands.map((band) => (
-            <tr>
-              <th scope="row">{band.label}</th>
-              <td>{band.rule}</td>
-              <td class="num">{formatCount(band.count)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <SizeBandTable id="hybrid-size-table" caption={hybridBandCaption()} rows={bands} />
     <HybridFinder rows={rows} flags={flags} />
     <Sections sections={[
       {

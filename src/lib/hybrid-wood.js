@@ -13,61 +13,47 @@ import {
   rowAttributes,
 } from "./insert-finder.js";
 import { woodSubtype } from "./lists.js";
-
+import {
+  MID_MAX,
+  SMALL_MAX,
+  SIZE_LABELS,
+  bandCounts,
+  bandRules,
+  bandTableRows,
+  cutoffSentence,
+  listedFirebox,
+  sizeBand,
+} from "./size-bands.js";
 export { SORT_MODES, compareInsertRows };
 
 /** Listed cubic feet at or under this value are small, including a listed zero. */
-export const HYBRID_SMALL_MAX = 2;
+export const HYBRID_SMALL_MAX = SMALL_MAX;
 /** Listed cubic feet above the small cut-off and at or under this value are mid. */
-export const HYBRID_MID_MAX = 3;
+export const HYBRID_MID_MAX = MID_MAX;
 export const HYBRID_SORT = "emission-asc";
 
-export const HYBRID_SIZE_LABELS = {
-  small: "Small",
-  mid: "Mid",
-  large: "Large",
-  not_listed: "Not listed",
-};
+export const HYBRID_SIZE_LABELS = SIZE_LABELS;
 
 function finite(value) {
   if (typeof value !== "number" || !Number.isFinite(value)) return null;
   return value;
 }
 
-function volumeWords(value) {
-  const number = formatNumber(value, 3);
-  const unit = Number(value) === 1 ? "cubic foot" : "cubic feet";
-  return `${number} ${unit}`;
-}
-
 /** Listed cubic feet, or null when EPA left the cell blank or marked it not applicable. */
 export function listedHybridFirebox(stove) {
-  if (!stove || stove.fireboxStatus !== "listed") return null;
-  return finite(stove.firebox);
+  return listedFirebox(stove);
 }
 
 export function hybridSizeBand(stove) {
-  const volume = listedHybridFirebox(stove);
-  if (volume == null) return "not_listed";
-  if (volume <= HYBRID_SMALL_MAX) return "small";
-  if (volume <= HYBRID_MID_MAX) return "mid";
-  return "large";
+  return sizeBand(stove);
 }
 
 export function hybridBandRules() {
-  const small = volumeWords(HYBRID_SMALL_MAX);
-  const mid = volumeWords(HYBRID_MID_MAX);
-  return {
-    small: `listed firebox of ${small} or less`,
-    mid: `more than ${small} and at most ${mid}`,
-    large: `more than ${mid}`,
-    not_listed: "no firebox volume listed",
-  };
+  return bandRules();
 }
 
 export function hybridCutoffSentence() {
-  const rules = hybridBandRules();
-  return `Small is a ${rules.small}, mid is ${rules.mid}, and large is ${rules.large}, from this page's reading of the EPA Firebox Volume field.`;
+  return cutoffSentence();
 }
 
 export function hybridModelLines(stoves) {
@@ -75,12 +61,7 @@ export function hybridModelLines(stoves) {
 }
 
 export function hybridBandCounts(stoves) {
-  const counts = { small: 0, mid: 0, large: 0, not_listed: 0, total: 0 };
-  for (const stove of hybridModelLines(stoves)) {
-    counts.total += 1;
-    counts[hybridSizeBand(stove)] += 1;
-  }
-  return counts;
+  return bandCounts(hybridModelLines(stoves));
 }
 
 function blankClause(count) {
@@ -111,14 +92,7 @@ export function hybridSentences(stoves, snapshotDate) {
 }
 
 export function hybridBandTableRows(stoves) {
-  const counts = hybridBandCounts(stoves);
-  const rules = hybridBandRules();
-  return [
-    { id: "small", label: HYBRID_SIZE_LABELS.small, rule: rules.small, count: counts.small },
-    { id: "mid", label: HYBRID_SIZE_LABELS.mid, rule: rules.mid, count: counts.mid },
-    { id: "large", label: HYBRID_SIZE_LABELS.large, rule: rules.large, count: counts.large },
-    { id: "not_listed", label: HYBRID_SIZE_LABELS.not_listed, rule: rules.not_listed, count: counts.not_listed },
-  ];
+  return bandTableRows(hybridModelLines(stoves));
 }
 
 export function hybridBandCaption() {
@@ -251,6 +225,12 @@ export function hybridFinderHeading(flags) {
   if (flags?.heat) return "Filter by heat output";
   if (flags?.firebox) return "Filter by firebox";
   return "Sort the hybrid wood stove list";
+}
+
+function volumeWords(value) {
+  const number = formatNumber(value, 3);
+  const unit = Number(value) === 1 ? "cubic foot" : "cubic feet";
+  return `${number} ${unit}`;
 }
 
 export function hybridNotes() {

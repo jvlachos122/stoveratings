@@ -1,35 +1,69 @@
 ---
 import Answer from "../components/Answer.astro";
 import DataNote from "../components/DataNote.astro";
+import HybridFinder from "../components/HybridFinder.astro";
 import Sections from "../components/Sections.astro";
+import SizeBandTable from "../components/SizeBandTable.astro";
 import Base from "../layouts/Base.astro";
 import { catalog } from "../lib/catalog.js";
 import { formatNumber, metaDescription } from "../lib/format.js";
+import { flatInsertRow } from "../lib/insert-finder.js";
+import { HYBRID_SORT, compareInsertRows, hybridFlags, hybridRecord } from "../lib/hybrid-wood.js";
 import { pelletStoves } from "../lib/lists.js";
-import { articleLd } from "../lib/schema.js";
+import {
+  pelletCaption,
+  pelletFilterHelp,
+  pelletFireboxListed,
+  pelletListSentences,
+  pelletModelLines,
+  pelletNoscript,
+  pelletSortModes,
+} from "../lib/pellet-list.js";
+import { bandTableRows, cutoffSentence } from "../lib/size-bands.js";
+import { articleLd, webAppLd } from "../lib/schema.js";
 
 const groups = pelletStoves(catalog.stoves);
+const lines = pelletModelLines(catalog.stoves);
+const rows = lines.map((stove, index) => hybridRecord(stove, index));
+rows.sort((left, right) => compareInsertRows(flatInsertRow(left), flatInsertRow(right), HYBRID_SORT));
+const flags = hybridFlags(rows);
+const listedFirebox = pelletFireboxListed(catalog.stoves);
 const block = catalog.stats.medians.currentPellet;
 const date = catalog.meta.snapshotDate;
-const sentences = [
-  `EPA lists ${block.rows} currently certified pellet-stove rows in the snapshot dated ${date}.`,
-  `The median emission rate of those ${block.emissionN} rows is ${formatNumber(block.emissionMedian, 2)} grams per hour.`,
-  `The median HHV efficiency of those ${block.efficiencyN} rows is ${formatNumber(block.efficiencyMedian, 2)} percent.`,
-  `Source: EPA Certified Wood Heater Database, snapshot ${date}.`,
-];
+const sentences = pelletListSentences(catalog.stoves, date);
 const description = metaDescription(sentences);
 ---
 
-<Base title="Pellet stoves" description={description} breadcrumbs={[{ href: "/", label: "Home" }, { href: "/pellet-stoves/", label: "Pellet stoves" }]} jsonLd={[articleLd("Pellet stoves in the EPA list", description, "/pellet-stoves/", date)]}>
+<Base title="Pellet stoves" description={description} breadcrumbs={[{ href: "/", label: "Home" }, { href: "/pellet-stoves/", label: "Pellet stoves" }]} jsonLd={[articleLd("Pellet stoves in the EPA list", description, "/pellet-stoves/", date), webAppLd("Pellet stove filters", description, "/pellet-stoves/")]}>
   <div class="wrap">
     <h1>Pellet stoves</h1>
     <Answer sentences={sentences} />
+    <p>
+      The median emission rate of those {block.emissionN} currently certified pellet-stove rows is {formatNumber(block.emissionMedian, 2)} grams per hour.
+      The median HHV efficiency of those {block.efficiencyN} rows is {formatNumber(block.efficiencyMedian, 2)} percent.
+    </p>
     <p>The full snapshot has {catalog.stats.roomAllByType["Pellet Stove"]} pellet-stove rows, including previously certified models. Central heaters that burn pellets are listed under <a href="/pellet-boilers/">pellet boilers</a> and <a href="/wood-furnaces/">forced-air furnaces</a>.</p>
+    {listedFirebox ? (
+      <>
+        <h2>Firebox size</h2>
+        <SizeBandTable id="pellet-size-table" caption={`Currently certified pellet-stove model lines by listed firebox volume. ${cutoffSentence()}`} rows={bandTableRows(lines)} />
+      </>
+    ) : null}
+    <HybridFinder
+      rows={rows}
+      flags={flags}
+      idPrefix="pellet"
+      action="/pellet-stoves/"
+      help={pelletFilterHelp(flags)}
+      caption={pelletCaption(HYBRID_SORT)}
+      noscript={pelletNoscript()}
+      showSize={listedFirebox}
+      sortModes={pelletSortModes(listedFirebox)}
+    />
     <Sections sections={[
-      { heading: "Currently certified", stoves: groups.current, caption: "Currently certified pellet-stove model lines" },
       { heading: "Previously certified", stoves: groups.previous, caption: "Previously certified pellet-stove model lines" },
     ]} />
     <p><a href="/most-efficient-pellet-stoves/">Highest HHV efficiency among current pellet stoves</a> · <a href="/cleanest-burning-pellet-stoves/">Lowest emission rate among current pellet stoves</a> · <a href="/pellet-stove-vs-wood-stove/">Pellet and wood figures</a> · <a href="/pellet-fuel-grades/">Pellet fuel grades</a> · <a href="/catalytic-vs-non-catalytic/">Catalytic, non-catalytic, and hybrid</a> · <a href="/pellet-stove-inserts/">Pellet stove inserts</a></p>
-    <DataNote items={["Pellet stove is the EPA type. Emission rates here are grams per hour, the room-heater unit.", "A firebox cell that says Not applicable is EPA's text, not a blank we filled in."]} />
+    <DataNote items={["Pellet stove is the EPA type. Emission rates here are grams per hour, the room-heater unit.", "A firebox cell that says Not applicable is EPA's text, not a blank we filled in.", "The filter and the column sort run in the browser. Without that script, the table lists every currently certified model line."]} />
   </div>
 </Base>
