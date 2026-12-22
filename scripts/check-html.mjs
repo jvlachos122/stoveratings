@@ -109,6 +109,13 @@ import {
   lookupExampleSentences,
 } from "../src/lib/lookup-copy.js";
 import { pelletFireboxListed, pelletListSentences, pelletModelLines } from "../src/lib/pellet-list.js";
+import {
+  nonCatalyticBandCaption,
+  nonCatalyticBandTableRows,
+  nonCatalyticCurrentRows,
+  nonCatalyticRowView,
+  nonCatalyticSentences,
+} from "../src/lib/non-catalytic-wood.js";
 import { bandCountSentence, bandTableRows, cutoffSentence } from "../src/lib/size-bands.js";
 import { pelletStoves, woodSubtype } from "../src/lib/lists.js";
 
@@ -1357,6 +1364,119 @@ else if (files.some((file) => {
   const mainEnd = html.indexOf("</main>");
   const main = mainStart >= 0 && mainEnd > mainStart ? html.slice(mainStart, mainEnd) : "";
   if (/\bbest\b/i.test(main) || /\brecommend/i.test(main) || /\btop-rated\b/i.test(main)) errors.push("pellet: banned wording");
+}
+
+const nonCatalyticFile = files.find((file) => file.endsWith("/non-catalytic-wood-stoves/index.html"));
+if (!nonCatalyticFile) errors.push("missing non-catalytic wood stoves page");
+else if (files.some((file) => {
+  const rel = file.slice(dist.length).replaceAll("\\", "/");
+  return rel.startsWith("/non-catalytic-wood-stoves/") && rel !== "/non-catalytic-wood-stoves/index.html";
+})) {
+  errors.push("non-catalytic: extra URL under /non-catalytic-wood-stoves/");
+} else {
+  const html = decodeHtml(readFileSync(nonCatalyticFile, "utf8"));
+  const date = catalog.meta.snapshotDate;
+  const rows = nonCatalyticCurrentRows(catalog.stoves);
+  const sentences = nonCatalyticSentences(catalog.stoves, date);
+  const groups = woodSubtype(catalog.stoves, "Non-Catalytic Stove");
+  if (!html.includes("<title>Non-catalytic wood stoves · StoveRatings</title>")) errors.push("non-catalytic: title");
+  if (!html.includes("<h1>Non-catalytic wood stoves</h1>")) errors.push("non-catalytic: h1");
+  if (!html.includes('rel="canonical" href="https://stoveratings.com/non-catalytic-wood-stoves/"')) errors.push("non-catalytic: canonical");
+  if (!html.includes('class="answer"')) errors.push("non-catalytic: answer box");
+  const answer = html.match(/<div class="answer">([\s\S]*?)<\/div>/);
+  const paragraphs = answer ? answer[1].match(/<p>/g) : [];
+  if (!paragraphs || paragraphs.length < 1 || paragraphs.length > 3) errors.push("non-catalytic: answer box sentences");
+  for (const sentence of sentences) {
+    if (!html.includes(sentence)) errors.push("non-catalytic: answer sentence missing");
+  }
+  const answerAt = html.indexOf('class="answer"');
+  const sizeAt = html.indexOf('id="non-catalytic-size-table"');
+  const tableAt = html.indexOf('id="non-catalytic-finder-table"');
+  if (answerAt < 0 || sizeAt < answerAt || tableAt < sizeAt) errors.push("non-catalytic: answer box is not before the tables");
+  const sizeTable = html.match(/<table id="non-catalytic-size-table">[\s\S]*?<\/table>/);
+  if (!sizeTable) errors.push("non-catalytic: size table missing");
+  else {
+    if (!sizeTable[0].includes("<caption") || !sizeTable[0].includes(nonCatalyticBandCaption())) errors.push("non-catalytic: size caption");
+    for (const band of nonCatalyticBandTableRows(catalog.stoves)) {
+      if (!sizeTable[0].includes(`<th scope="row">${band.label}</th>`) || !sizeTable[0].includes(band.rule) || !sizeTable[0].includes(`>${formatCount(band.count)}<`)) {
+        errors.push(`non-catalytic: size row ${band.id}`);
+      }
+    }
+  }
+  const table = html.match(/<table id="non-catalytic-finder-table">[\s\S]*?<\/table>/);
+  if (!table) errors.push("non-catalytic: finder table missing");
+  else {
+    const body = table[0].match(/<tbody id="non-catalytic-finder-rows">([\s\S]*?)<\/tbody>/);
+    const rendered = body ? body[1].match(/<tr\b/g) || [] : [];
+    if (rendered.length !== rows.length) errors.push(`non-catalytic: ${rendered.length} table rows != ${rows.length}`);
+    if (!rendered.length) errors.push("non-catalytic: no-JS list is empty");
+    for (const row of rows) {
+      const view = nonCatalyticRowView(row);
+      if (!table[0].includes(`href="${view.modelUrl}"`)) errors.push(`non-catalytic: missing stove ${view.modelUrl}`);
+      if (view.attrs["data-id"] && !table[0].includes(`data-id="${view.attrs["data-id"]}"`)) {
+        errors.push(`non-catalytic: missing row ${view.attrs["data-id"]}`);
+      }
+      if (view.size === "Not listed" && !table[0].includes(">Not listed<")) errors.push("non-catalytic: blank size missing");
+    }
+  }
+  if (!html.includes('id="non-catalytic-heat-min"') || !html.includes('id="non-catalytic-firebox-min"') || !html.includes('id="non-catalytic-emission-min"')) {
+    errors.push("non-catalytic: missing heat, firebox, or emission filter");
+  }
+  const unreported = html.match(/<tbody id="non-catalytic-finder-unreported-rows">([\s\S]*?)<\/tbody>/);
+  const unreportedRows = unreported ? unreported[1].match(/<tr\b/g) || [] : [];
+  if (!unreported || unreportedRows.length !== 0) errors.push("non-catalytic: unreported table is not an empty no-JS bucket");
+  if (!html.includes("<noscript>")) errors.push("non-catalytic: noscript");
+  for (const stove of groups.previous) {
+    if (!html.includes(`href="${stove.url}"`)) errors.push(`non-catalytic: missing previous ${stove.url}`);
+  }
+  if (groups.previous.some((stove) => stove.fireboxStatus === "not_listed") && !html.includes(">Not listed<")) {
+    errors.push("non-catalytic: previous blank firebox is not labeled Not listed");
+  }
+  const expectedLogox = LOGOX.enabled
+    ? LOGOX_PLACEMENTS.filter((item) => item.path === "/non-catalytic-wood-stoves/").length
+    : 0;
+  const expectedSponsored = expectedLogox + etsyLinkCount("/non-catalytic-wood-stoves/");
+  const sponsored = (html.match(/rel="sponsored/g) || []).length;
+  if (sponsored !== expectedSponsored) errors.push(`non-catalytic: rel=sponsored ${sponsored} != ${expectedSponsored}`);
+  if ((html.match(/data-affiliate="logox"/g) || []).length !== expectedLogox) errors.push("non-catalytic: LogOX block count");
+  if ((html.match(/data-affiliate="etsy"/g) || []).length !== (ETSY.enabled ? 1 : 0)) errors.push("non-catalytic: Etsy block count");
+  if (html.includes("cfpub.epa.gov")) errors.push("non-catalytic: EPA application host");
+  const mainStart = html.indexOf("<main");
+  const mainEnd = html.indexOf("</main>");
+  const main = mainStart >= 0 && mainEnd > mainStart ? html.slice(mainStart, mainEnd) : "";
+  const prose = main.replace(/<tbody[\s\S]*?<\/tbody>/g, "");
+  if (/\bbest\b/i.test(prose) || /\brankings?\b/i.test(prose) || /\bscores?\b/i.test(prose) || /\btop-rated\b/i.test(prose) || /\brecommend/i.test(prose) || /\bprices?\b/i.test(prose) || /\bmsrp\b/i.test(prose)) {
+    errors.push("non-catalytic: banned wording");
+  }
+  const scripts = [...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)];
+  if (scripts.length !== 1) errors.push(`non-catalytic: ${scripts.length} json-ld scripts`);
+  else {
+    let data;
+    try {
+      data = JSON.parse(scripts[0][1]);
+    } catch {
+      errors.push("non-catalytic: json-ld parse");
+      data = null;
+    }
+    if (data) {
+      const types = new Set();
+      collectTypes(data, types);
+      for (const required of ["BreadcrumbList", "Article", "WebApplication"]) {
+        if (!types.has(required)) errors.push(`non-catalytic: missing ${required}`);
+      }
+      for (const banned of ["Product", "Review", "AggregateRating", "FAQPage"]) {
+        if (types.has(banned)) errors.push(`non-catalytic: forbidden ${banned}`);
+      }
+    }
+  }
+  if (html.includes('content="noindex"')) errors.push("non-catalytic: unexpected noindex");
+  const moduleScripts = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/gi)].map((match) => match[1]);
+  if (!moduleScripts.some((src) => src.startsWith("/_astro/") || src.startsWith("/scripts/"))) {
+    errors.push("non-catalytic: missing first-party script");
+  }
+  if (!moduleScripts.every((src) => src.startsWith("/") && !src.startsWith("//"))) {
+    errors.push("non-catalytic: off-site script");
+  }
 }
 
 const brandBanned = /\b(best|top-rated|recommend\w*|rankings?|scores?)\b/i;
