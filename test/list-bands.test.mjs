@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import noindex from "../data/noindex-paths.json" with { type: "json" };
 import { currentInsertRows } from "../src/lib/insert-finder.js";
 import { hybridBandCounts, hybridCutoffSentence, hybridSentences } from "../src/lib/hybrid-wood.js";
+import { nonCatalyticBandCounts, nonCatalyticSentences } from "../src/lib/non-catalytic-wood.js";
 import { pelletFireboxListed, pelletListSentences, pelletModelLines } from "../src/lib/pellet-list.js";
 import { buildSitemapLastmodsFromDates } from "../src/lib/sitemap-lastmod.js";
 import { bandCounts, cutoffSentence, hasListedFirebox, sizeBand } from "../src/lib/size-bands.js";
@@ -63,6 +64,24 @@ test("insert and pellet bands follow the shared firebox cut-offs", () => {
   assert.match(pelletPage, /idPrefix="pellet"/);
   assert.match(pelletPage, /showSize=\{listedFirebox\}/);
   assert.doesNotMatch(pelletPage, /searchParams|URLSearchParams/);
+  assert.doesNotMatch(pelletPage, /showEmission/);
+  const hybridPage = read("src/pages/hybrid-wood-stoves.astro");
+  assert.doesNotMatch(hybridPage, /showEmission/);
+  const insertPage = read("src/pages/wood-stove-inserts.astro");
+  assert.match(insertPage, /InsertFinder/);
+  assert.doesNotMatch(insertPage, /non-catalytic-finder/);
+
+  const nonCatalytic = stoves.filter((stove) => stove.current && stove.category === "room" && stove.type === "Wood Stove" && stove.subtype === "Non-Catalytic Stove");
+  assert.deepEqual(nonCatalyticBandCounts(stoves), bandCounts(nonCatalytic));
+  const nonCatalyticText = nonCatalyticSentences(stoves, meta.snapshotDate);
+  assert.ok(nonCatalyticText.length >= 1 && nonCatalyticText.length <= 3);
+  assert.match(nonCatalyticText.join(" "), new RegExp(meta.snapshotDate));
+  assert.equal(banned.test(nonCatalyticText.join(" ")), false);
+  const nonCatalyticPage = read("src/pages/non-catalytic-wood-stoves.astro");
+  assert.match(nonCatalyticPage, /title="Non-catalytic wood stoves"/);
+  assert.match(nonCatalyticPage, /idPrefix="non-catalytic"/);
+  assert.match(nonCatalyticPage, /showEmission=\{flags.emission\}/);
+  assert.doesNotMatch(nonCatalyticPage, /searchParams|URLSearchParams/);
 });
 
 test("list filters add no URLs and leave sitemap membership unchanged", () => {
@@ -73,7 +92,7 @@ test("list filters add no URLs and leave sitemap membership unchanged", () => {
   const prior = urls.filter((path) => path !== "/burn-rules/");
   assert.equal(urls.length, prior.length + 1);
   assert.equal(createHash("sha256").update(prior.join("\n")).digest("hex"), SITEMAP_URL_HASH_BEFORE_BURN_RULES);
-  for (const path of ["/hybrid-wood-stoves/", "/wood-stove-inserts/", "/pellet-stoves/", "/lookup/"]) {
+  for (const path of ["/hybrid-wood-stoves/", "/wood-stove-inserts/", "/pellet-stoves/", "/non-catalytic-wood-stoves/", "/lookup/"]) {
     assert.equal(urls.includes(path), true, path);
     assert.equal(urls.some((item) => item.startsWith(path) && item !== path), false, path);
   }

@@ -26,6 +26,7 @@ const {
   unreportedNote = "These model lines leave a filtered heat output or firebox blank. The blank is not listed by EPA and is not zero.",
   showSize = true,
   showFirebox = true,
+  showEmission = false,
   rowView = hybridRowView,
   sortMode = HYBRID_SORT,
   sortModes = SORT_MODES,
@@ -57,6 +58,16 @@ const formId = `${idPrefix}-finder`;
       {flags?.firebox ? (
         <label>Firebox maximum (cu ft)
           <input id={`${idPrefix}-firebox-max`} name="firebox-max" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
+        </label>
+      ) : null}
+      {showEmission && flags?.emission ? (
+        <label>Emission minimum (g/hr)
+          <input id={`${idPrefix}-emission-min`} name="emission-min" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
+        </label>
+      ) : null}
+      {showEmission && flags?.emission ? (
+        <label>Emission maximum (g/hr)
+          <input id={`${idPrefix}-emission-max`} name="emission-max" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
         </label>
       ) : null}
       <label>Sort

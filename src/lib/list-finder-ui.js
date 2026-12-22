@@ -1,12 +1,28 @@
-import { filtersFromInputs } from "./insert-finder.js";
+import { filtersFromInputs, readBound } from "./insert-finder.js";
 import { mountFilteredTable, readInsertRow } from "./insert-finder-ui.js";
 import { HYBRID_SORT, compareInsertRows, hybridCaption, hybridStatusText, placeHybridRow } from "./hybrid-wood.js";
+import { nonCatalyticCaption, placeNonCatalyticRow } from "./non-catalytic-wood.js";
 import { pelletCaption } from "./pellet-list.js";
 
 const CAPTIONS = {
   hybrid: hybridCaption,
   pellet: pelletCaption,
+  "non-catalytic": nonCatalyticCaption,
 };
+
+const PLACE = {
+  "non-catalytic": placeNonCatalyticRow,
+};
+
+function listFilters(doc, prefix, values) {
+  const emissionMin = doc.getElementById(`${prefix}-emission-min`);
+  const emissionMax = doc.getElementById(`${prefix}-emission-max`);
+  return {
+    ...filtersFromInputs(values),
+    emissionMin: readBound(emissionMin ? emissionMin.value : ""),
+    emissionMax: readBound(emissionMax ? emissionMax.value : ""),
+  };
+}
 
 export function mountListFinder(doc, prefix) {
   const id = (name) => `${prefix}-${name}`;
@@ -26,11 +42,19 @@ export function mountListFinder(doc, prefix) {
       unreportedBody: id("finder-unreported-rows"),
       unreportedSection: id("finder-unreported"),
     },
-    controls: [id("heat-min"), id("heat-max"), id("firebox-min"), id("firebox-max"), id("sort")],
+    controls: [
+      id("heat-min"),
+      id("heat-max"),
+      id("firebox-min"),
+      id("firebox-max"),
+      id("emission-min"),
+      id("emission-max"),
+      id("sort"),
+    ],
     defaultSort: HYBRID_SORT,
     readRow: readInsertRow,
-    filtersFromInputs,
-    place: placeHybridRow,
+    filtersFromInputs: (values) => listFilters(doc, prefix, values),
+    place: PLACE[prefix] || placeHybridRow,
     compare: compareInsertRows,
     captionText: CAPTIONS[prefix] || hybridCaption,
     statusText: hybridStatusText,
