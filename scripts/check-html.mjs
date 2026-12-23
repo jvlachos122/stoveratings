@@ -561,7 +561,7 @@ else {
   const answerAt = html.indexOf('class="answer"');
   const toolAt = html.indexOf('id="compare-form"');
   const exampleAt = html.indexOf('id="compare-example"');
-  if (answerAt < 0 || toolAt < answerAt || exampleAt < toolAt) errors.push("compare: answer, tool, and example order");
+  if (toolAt < 0 || answerAt < toolAt || exampleAt < answerAt) errors.push("compare: tool, answer, and example order");
   if (html.includes("cfpub.epa.gov")) errors.push("compare: EPA application host");
   if (html.includes('content="noindex"')) errors.push("compare: unexpected noindex");
 }

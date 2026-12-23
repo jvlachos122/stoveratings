@@ -52,7 +52,6 @@ function brandName(stove) {
 >
   <div class="wrap">
     <h1>Compare EPA model lines</h1>
-    <Answer sentences={sentences} />
     <form id="compare-form">
       <div class="filters">
         <div>
@@ -84,6 +83,7 @@ function brandName(stove) {
     </noscript>
     <p id="compare-status" class="small" aria-live="polite">Loading model lines…</p>
     <div id="compare-result" class="table-wrap"></div>
+    <Answer sentences={sentences} />
     {exampleLeft && exampleRight ? (
       <div class="table-wrap">
         <table id="compare-example">

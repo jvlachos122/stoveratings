@@ -111,6 +111,10 @@ test("preset pages keep a no-JS example and add no URLs", () => {
   assert.match(comparePage, /data-compare-left/);
   assert.match(comparePage, /id="compare-example"/);
   assert.match(comparePage, /<noscript>/);
+  const formAt = comparePage.indexOf('id="compare-form"');
+  const presetAt = comparePage.indexOf('id="compare-presets"');
+  const answerAt = comparePage.indexOf("<Answer");
+  assert.ok(formAt >= 0 && presetAt > formAt && answerAt > presetAt);
   assert.doesNotMatch(lookupPage, /cfpub\.epa\.gov/);
   assert.doesNotMatch(comparePage, /cfpub\.epa\.gov/);
   assert.equal(banned.test(lookupPage), false, lookupPage.match(banned)?.[0]);
