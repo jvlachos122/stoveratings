@@ -3,8 +3,24 @@
 // Preferred queries are kept only when that snapshot still contains a match.
 // This module does not fetch EPA.
 import { fireboxText, heatText } from "./format.js";
-import { compactModelKey, modelNumberLabels } from "./model-number-aliases.js";
 import { nspsValueLabel } from "./nsps-2020.js";
+
+function compactModelKey(value) {
+  return String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
+function modelLabels(model) {
+  const text = String(model || "").trim();
+  if (!text) return [];
+  const labels = [];
+  for (const piece of text.split(/\s*(?:,|;|:|\(|\)|\band\b)\s*/i)) {
+    const value = piece.trim().replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, "");
+    if (!value || value === text || !/\d/.test(value) || /^\d{1,2}$/.test(value)) continue;
+    if (!text.includes(value)) continue;
+    labels.push(value);
+  }
+  return labels;
+}
 
 export const LOOKUP_PRESET_LIMIT = 6;
 export const COMPARE_PRESET_LIMIT = 3;
@@ -35,7 +51,7 @@ function roomLines(stoves) {
 
 function cellTokens(stove) {
   const text = String(stove?.model || "");
-  const tokens = new Set(modelNumberLabels(text).map((label) => compactModelKey(label)));
+  const tokens = new Set(modelLabels(text).map((label) => compactModelKey(label)));
   for (const piece of text.split(/[\s,;:()/]+/)) {
     const key = compactModelKey(piece);
     if (key.length >= 2) tokens.add(key);
@@ -69,7 +85,7 @@ function pickMatch(stoves, query) {
 }
 
 function fallbackToken(stove) {
-  const labels = modelNumberLabels(stove.model).filter((label) => !/\s/.test(label));
+  const labels = modelLabels(stove.model).filter((label) => !/\s/.test(label));
   const mixed = labels.filter((label) => /[a-z]/i.test(label) && /\d/.test(label));
   const pool = mixed.length ? mixed : labels;
   return [...pool].sort((a, b) => a.length - b.length || a.localeCompare(b, "en"))[0] || "";
