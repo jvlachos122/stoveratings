@@ -1,12 +1,14 @@
 // Title, certified-count line, and one worked example for the stove lookup.
 // Figures come from the committed catalog. This module does not fetch EPA.
-import { formatCount, formatNumber } from "./format.js";
+import { fireboxText, formatCount, formatNumber, heatText } from "./format.js";
 import { modelNumberLabels } from "./model-number-aliases.js";
+import { nspsValueLabel } from "./nsps-2020.js";
 
-export const LOOKUP_TITLE = "EPA certified wood stove lookup: status, g/hr, efficiency";
+export const LOOKUP_TITLE = "EPA certified wood stove lookup: status, g/hr, efficiency, NSPS";
 export const LOOKUP_H1 = "Is my stove EPA certified?";
 export const LOOKUP_TITLE_LIMIT = 65;
-export const LOOKUP_EXAMPLE_CAPTION = "Worked example from one EPA model line. The model number is printed in that model cell. The status, grams per hour, and HHV efficiency are the figures on the line.";
+export const LOOKUP_DESCRIPTION = "Look up a model number for EPA certification pass or fail, grams per hour, HHV efficiency, firebox, heat output, and 2020 NSPS compliance.";
+export const LOOKUP_EXAMPLE_CAPTION = "Worked example from one EPA model line. The model number is printed in that model cell. The status, grams per hour, HHV efficiency, firebox, heat output, and 2020 NSPS are the figures on the line.";
 
 export function certifiedRoomCounts(stoves) {
   let wood = 0;
@@ -69,6 +71,9 @@ export function lookupExample(stoves) {
     current: picked.stove.current === true,
     emission: picked.stove.emission,
     efficiency: picked.stove.efficiency,
+    firebox: fireboxText(picked.stove),
+    heat: heatText(picked.stove),
+    nsps: nspsValueLabel(picked.stove.nsps2020),
   };
 }
 
@@ -86,7 +91,7 @@ export function lookupExampleSentences(stoves, snapshotDate) {
   const name = [example.manufacturer, example.model].filter(Boolean).join(" ");
   return [
     `The model number ${example.token} is printed in the EPA model cell for ${name}, which the snapshot dated ${snapshotDate} lists as ${status}.`,
-    `That model line lists ${formatNumber(example.emission, 3)} grams per hour and ${formatNumber(example.efficiency, 2)} percent HHV efficiency.`,
+    `That model line lists ${formatNumber(example.emission, 3)} grams per hour, ${formatNumber(example.efficiency, 2)} percent HHV efficiency, and 2020 NSPS ${example.nsps}.`,
     source,
   ];
 }

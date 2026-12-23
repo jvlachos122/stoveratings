@@ -291,6 +291,9 @@ button:hover, .button:hover { background: var(--ember-dark); color: #fff; }
 .check { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; min-height: var(--tap); }
 .check input { width: 1.15rem; height: 1.15rem; }
 
+.presets { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.6rem 0 1rem; }
+.presets button { background: var(--paper-2); color: var(--ink); border-color: var(--ink); }
+.presets button:hover { background: var(--chip); color: var(--ink); }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
 .stack { display: grid; gap: 0.35rem; }
 .cards { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }

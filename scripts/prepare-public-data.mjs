@@ -31,6 +31,8 @@ function compact(stove) {
     btuLo: stove.btuLow,
     btuHi: stove.btuHigh,
     btuMax: stove.btuMax,
+    firebox: stove.firebox,
+    fireboxStatus: stove.fireboxStatus || "",
   };
 }
 

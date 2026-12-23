@@ -102,12 +102,19 @@ import {
   hybridSentences,
 } from "../src/lib/hybrid-wood.js";
 import {
+  LOOKUP_DESCRIPTION,
   LOOKUP_EXAMPLE_CAPTION,
   LOOKUP_H1,
   LOOKUP_TITLE,
   lookupExample,
   lookupExampleSentences,
 } from "../src/lib/lookup-copy.js";
+import {
+  COMPARE_INDEX_DESCRIPTION,
+  COMPARE_INDEX_TITLE,
+  comparePresets,
+  lookupPresets,
+} from "../src/lib/tool-presets.js";
 import { pelletFireboxListed, pelletListSentences, pelletModelLines } from "../src/lib/pellet-list.js";
 import {
   nonCatalyticBandCaption,
@@ -497,9 +504,14 @@ else if (files.some((file) => {
   const example = lookupExample(catalog.stoves);
   const exampleSentences = lookupExampleSentences(catalog.stoves, date);
   if (!html.includes(`<title>${LOOKUP_TITLE} · ${siteMeta.name}</title>`)) errors.push("lookup: title");
+  if (!html.includes(`content="${LOOKUP_DESCRIPTION}"`)) errors.push("lookup: description");
   if (!html.includes(`<h1>${LOOKUP_H1}</h1>`)) errors.push("lookup: h1");
   if (!html.includes('rel="canonical" href="https://stoveratings.com/lookup/"')) errors.push("lookup: canonical");
   if (!html.includes('id="lookup-q"')) errors.push("lookup: tool missing");
+  if (!html.includes('id="lookup-presets"')) errors.push("lookup: presets missing");
+  for (const preset of lookupPresets(catalog.stoves)) {
+    if (!html.includes(`data-lookup-preset="${preset.query}"`)) errors.push(`lookup: preset ${preset.query}`);
+  }
   if (!html.includes('class="answer"')) errors.push("lookup: answer box");
   const answer = html.match(/<div class="answer">([\s\S]*?)<\/div>/);
   const paragraphs = answer ? answer[1].match(/<p>/g) : [];
@@ -514,6 +526,9 @@ else if (files.some((file) => {
   if (!html.includes(LOOKUP_EXAMPLE_CAPTION)) errors.push("lookup: example caption");
   if (!example) errors.push("lookup: no snapshot example");
   else if (!html.includes(`href="${example.url}"`) || !html.includes(example.token)) errors.push("lookup: example row missing");
+  if (example && (!html.includes(example.firebox) || !html.includes(example.heat) || !html.includes(`>${example.nsps}<`))) {
+    errors.push("lookup: example missing firebox, heat, or NSPS");
+  }
   if (html.includes("cfpub.epa.gov")) errors.push("lookup: EPA application host");
   if (html.includes('content="noindex"')) errors.push("lookup: unexpected noindex");
   const mainStart = html.indexOf("<main");
@@ -522,6 +537,33 @@ else if (files.some((file) => {
   if (/\bbest\b/i.test(main) || /\brecommend/i.test(main) || /\bprices?\b/i.test(main) || /\bmsrp\b/i.test(main)) {
     errors.push("lookup: banned wording");
   }
+}
+
+const compareIndexFile = files.find((file) => file.endsWith("/compare/index.html"));
+if (!compareIndexFile) errors.push("missing compare index page");
+else {
+  const html = decodeHtml(readFileSync(compareIndexFile, "utf8"));
+  if (!html.includes(`<title>${COMPARE_INDEX_TITLE} · ${siteMeta.name}</title>`)) errors.push("compare: title");
+  if (!html.includes(`content="${COMPARE_INDEX_DESCRIPTION}"`)) errors.push("compare: description");
+  if (!html.includes("<h1>Compare EPA model lines</h1>")) errors.push("compare: h1");
+  if (!html.includes('rel="canonical" href="https://stoveratings.com/compare/"')) errors.push("compare: canonical");
+  if (!html.includes('id="compare-form"') || !html.includes('id="compare-a"') || !html.includes('id="compare-b"')) {
+    errors.push("compare: tool missing");
+  }
+  if (!html.includes('id="compare-presets"')) errors.push("compare: presets missing");
+  for (const preset of comparePresets(catalog.stoves)) {
+    if (!html.includes(`data-compare-left="${preset.left.id}"`) || !html.includes(`data-compare-right="${preset.right.id}"`)) {
+      errors.push(`compare: preset ${preset.label}`);
+    }
+  }
+  if (!html.includes('id="compare-example"')) errors.push("compare: worked example missing");
+  if (!html.includes('class="answer"')) errors.push("compare: answer box");
+  const answerAt = html.indexOf('class="answer"');
+  const toolAt = html.indexOf('id="compare-form"');
+  const exampleAt = html.indexOf('id="compare-example"');
+  if (toolAt < 0 || answerAt < toolAt || exampleAt < answerAt) errors.push("compare: tool, answer, and example order");
+  if (html.includes("cfpub.epa.gov")) errors.push("compare: EPA application host");
+  if (html.includes('content="noindex"')) errors.push("compare: unexpected noindex");
 }
 
 const logLength = files.find((file) => file.endsWith("/tools/firebox-log-length/index.html"));
