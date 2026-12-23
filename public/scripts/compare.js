@@ -27,6 +27,12 @@ function addRow(table, label, left, right) {
   table.append(tr);
 }
 
+function firebox(stove) {
+  if (stove.fireboxStatus === "not_applicable") return "Not applicable";
+  if (stove.fireboxStatus === "listed" && stove.firebox != null) return `${num(stove.firebox, 3)} cu ft`;
+  return "not listed by EPA";
+}
+
 function heat(stove) {
   if (stove.btuLo != null && stove.btuHi != null && stove.btuLo !== stove.btuHi) {
     return `${Math.round(stove.btuLo).toLocaleString("en-US")}–${Math.round(stove.btuHi).toLocaleString("en-US")} BTU/hr`;
@@ -113,6 +119,8 @@ function show() {
   addRow(tbody, "Emission", a.em == null ? "not listed by EPA" : `${num(a.em, 3)} ${a.emUnit}`, b.em == null ? "not listed by EPA" : `${num(b.em, 3)} ${b.emUnit}`);
   addRow(tbody, "HHV efficiency", num(a.eff, 2, "%"), num(b.eff, 2, "%"));
   addRow(tbody, "Heat output", heat(a), heat(b));
+  addRow(tbody, "Firebox", firebox(a), firebox(b));
+  addRow(tbody, "2020 NSPS", a.nsps || "not listed by EPA", b.nsps || "not listed by EPA");
   result.append(table);
   const links = document.createElement("p");
   const leftLink = document.createElement("a");
@@ -144,6 +152,18 @@ Promise.all([fetch("/data/current.json"), fetch("/data/historical.json")])
       event.preventDefault();
       show();
     });
+    for (const button of document.querySelectorAll("[data-compare-left]")) {
+      button.addEventListener("click", () => {
+        const left = byId.get(button.getAttribute("data-compare-left") || "");
+        const right = byId.get(button.getAttribute("data-compare-right") || "");
+        if (!left || !right) return;
+        leftInput.value = left.model;
+        leftInput.dataset.id = left.id;
+        rightInput.value = right.model;
+        rightInput.dataset.id = right.id;
+        show();
+      });
+    }
     const params = new URLSearchParams(location.search);
     const a = byId.get(params.get("a") || "");
     const b = byId.get(params.get("b") || "");

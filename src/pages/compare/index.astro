@@ -7,18 +7,31 @@ import {
   COMPARE_BRAND_LIMIT,
   COMPARE_HEAT_RELATIVE_MAX,
   compareIndexSentences,
+  compareTableRows,
   selectComparePairs,
   technologyLabel,
   woodOrPelletLabel,
 } from "../../lib/compare-pairs.js";
 import { metaDescription } from "../../lib/format.js";
-import { articleLd } from "../../lib/schema.js";
+import { nspsValueLabel } from "../../lib/nsps-2020.js";
+import { articleLd, webAppLd } from "../../lib/schema.js";
+import {
+  COMPARE_INDEX_DESCRIPTION,
+  COMPARE_INDEX_TITLE,
+  compareExamplePair,
+  comparePresets,
+} from "../../lib/tool-presets.js";
 
 const date = catalog.meta.snapshotDate;
 const pairs = selectComparePairs(catalog.stoves, { brandBySlug: catalog.brandBySlug });
 const sentences = compareIndexSentences(date, pairs.length);
-const description = metaDescription(sentences);
+const description = metaDescription([COMPARE_INDEX_DESCRIPTION]);
 const percent = Math.round(COMPARE_HEAT_RELATIVE_MAX * 100);
+const presets = comparePresets(catalog.stoves);
+const example = compareExamplePair(catalog.stoves);
+const exampleLeft = example ? catalog.stoves.find((stove) => stove.id === example.left.id) : null;
+const exampleRight = example ? catalog.stoves.find((stove) => stove.id === example.right.id) : null;
+const exampleRows = exampleLeft && exampleRight ? compareTableRows(exampleLeft, exampleRight, catalog.brandBySlug, date) : [];
 
 function brandName(stove) {
   return catalog.brandBySlug.get(stove.primarySlug)?.name || stove.manufacturer || "not listed by EPA";
@@ -26,17 +39,85 @@ function brandName(stove) {
 ---
 
 <Base
-  title="Example comparisons"
+  title={COMPARE_INDEX_TITLE}
   description={description}
   breadcrumbs={[
     { href: "/", label: "Home" },
     { href: "/compare/", label: "Compare" },
   ]}
-  jsonLd={[articleLd("Example comparisons of EPA model lines", description, "/compare/", date)]}
+  jsonLd={[
+    articleLd("Example comparisons of EPA model lines", description, "/compare/", date),
+    webAppLd("Compare two EPA model lines", description, "/compare/"),
+  ]}
 >
   <div class="wrap">
-    <h1>Example comparisons</h1>
+    <h1>Compare EPA model lines</h1>
     <Answer sentences={sentences} />
+    <form id="compare-form">
+      <div class="filters">
+        <div>
+          <label>First model line
+            <input id="compare-a" type="text" autocomplete="off">
+          </label>
+          <ul id="compare-a-list" class="suggestions"></ul>
+        </div>
+        <div>
+          <label>Second model line
+            <input id="compare-b" type="text" autocomplete="off">
+          </label>
+          <ul id="compare-b-list" class="suggestions"></ul>
+        </div>
+      </div>
+      <button type="submit">Compare</button>
+    </form>
+    {presets.length ? (
+      <div class="presets" id="compare-presets">
+        {presets.map((preset) => (
+          <button type="button" data-compare-left={preset.left.id} data-compare-right={preset.right.id} data-compare-left-model={preset.left.model} data-compare-right-model={preset.right.model}>
+            {preset.label}
+          </button>
+        ))}
+      </div>
+    ) : null}
+    <noscript>
+      <p>The preset buttons fill both sides of the comparison in your browser. Without that script, the table below is one pair from this snapshot.</p>
+    </noscript>
+    <p id="compare-status" class="small" aria-live="polite">Loading model lines…</p>
+    <div id="compare-result" class="table-wrap"></div>
+    {exampleLeft && exampleRight ? (
+      <div class="table-wrap">
+        <table id="compare-example">
+          <caption>Worked example from two EPA model lines. Snapshot {date}.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Field</th>
+              <th scope="col">{example.leftQuery}</th>
+              <th scope="col">{example.rightQuery}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {exampleRows.map((row) => (
+              <tr>
+                <th scope="row">{row.label}</th>
+                <td class:list={{ num: row.numeric }}>
+                  {row.leftHref ? <a href={row.leftHref}>{row.left}</a> : row.left}
+                </td>
+                <td class:list={{ num: row.numeric }}>
+                  {row.rightHref ? <a href={row.rightHref}>{row.right}</a> : row.right}
+                </td>
+              </tr>
+            ))}
+            <tr>
+              <th scope="row">2020 NSPS</th>
+              <td>{nspsValueLabel(exampleLeft.nsps2020)}</td>
+              <td>{nspsValueLabel(exampleRight.nsps2020)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    ) : (
+      <p>No pair of model lines in this snapshot is available for the worked example.</p>
+    )}
     <p>
       <a class="button" href="/compare/tool/">Compare any two model lines</a>
     </p>
@@ -79,9 +160,4 @@ function brandName(stove) {
     </p>
   </div>
 </Base>
-<script is:inline>
-  (function () {
-    var params = new URLSearchParams(location.search);
-    if (params.get("a") && params.get("b")) location.replace("/compare/tool/?" + params.toString());
-  })();
-</script>
+<script src="/scripts/compare.js" defer></script>

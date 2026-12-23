@@ -4,7 +4,10 @@ import Base from "../../layouts/Base.astro";
 import { catalog } from "../../lib/catalog.js";
 import { webAppLd } from "../../lib/schema.js";
 
-const description = `Compare any two EPA model lines from the ${catalog.meta.snapshotDate} snapshot. Emission rates and HHV efficiencies are EPA's figures, shown side by side.`;
+import { COMPARE_INDEX_DESCRIPTION, comparePresets } from "../../lib/tool-presets.js";
+
+const description = COMPARE_INDEX_DESCRIPTION;
+const presets = comparePresets(catalog.stoves);
 ---
 
 <Base
@@ -46,6 +49,15 @@ const description = `Compare any two EPA model lines from the ${catalog.meta.sna
       </div>
       <button type="submit">Compare</button>
     </form>
+    {presets.length ? (
+      <div class="presets" id="compare-presets">
+        {presets.map((preset) => (
+          <button type="button" data-compare-left={preset.left.id} data-compare-right={preset.right.id}>
+            {preset.label}
+          </button>
+        ))}
+      </div>
+    ) : null}
     <p id="compare-status" class="small" aria-live="polite">Loading model lines…</p>
     <div id="compare-result" class="table-wrap"></div>
     <DataNote
