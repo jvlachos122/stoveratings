@@ -50,6 +50,36 @@ assertNspsCopy(nspsVisibleText(parts));
     <noscript>
       <p>The search box filters the table in your browser. Without that script, the table lists every previously certified room-heater model line in this snapshot.</p>
     </noscript>
+    <div class="table-wrap">
+      <table id="pre2020-table">
+        <caption>{PRE2020_TABLE_CAPTION} Snapshot {date}.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Model line</th>
+            <th scope="col">EPA manufacturer</th>
+            <th scope="col">Certification status</th>
+            <th scope="col" class="num">Emission</th>
+            <th scope="col" class="num">HHV efficiency</th>
+            <th scope="col">2020 NSPS</th>
+          </tr>
+        </thead>
+        <tbody id="pre2020-rows">
+          {previous.map((stove) => {
+            const view = pre2020RowView(stove);
+            return (
+              <tr data-search={view.search}>
+                <th scope="row"><a href={view.url}>{view.model}</a></th>
+                <td>{view.manufacturer}</td>
+                <td>{view.status}</td>
+                <td class="num">{view.emission}</td>
+                <td class="num">{view.efficiency}</td>
+                <td>{view.nsps}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
     <Answer sentences={sentences} />
     {exampleView ? (
       <div class="table-wrap">
@@ -90,36 +120,6 @@ assertNspsCopy(nspsVisibleText(parts));
         </table>
       </div>
     ) : null}
-    <div class="table-wrap">
-      <table id="pre2020-table">
-        <caption>{PRE2020_TABLE_CAPTION} Snapshot {date}.</caption>
-        <thead>
-          <tr>
-            <th scope="col">Model line</th>
-            <th scope="col">EPA manufacturer</th>
-            <th scope="col">Certification status</th>
-            <th scope="col" class="num">Emission</th>
-            <th scope="col" class="num">HHV efficiency</th>
-            <th scope="col">2020 NSPS</th>
-          </tr>
-        </thead>
-        <tbody id="pre2020-rows">
-          {previous.map((stove) => {
-            const view = pre2020RowView(stove);
-            return (
-              <tr data-search={view.search}>
-                <th scope="row"><a href={view.url}>{view.model}</a></th>
-                <td>{view.manufacturer}</td>
-                <td>{view.status}</td>
-                <td class="num">{view.emission}</td>
-                <td class="num">{view.efficiency}</td>
-                <td>{view.nsps}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
     <div class="prose">
       <p>Short definitions of g/hr, HHV, cord wood, and crib wood are in the <a href="/glossary/">glossary</a>.</p>
       <h2>{NSPS_HEADINGS.limit}</h2>

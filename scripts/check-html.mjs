@@ -594,8 +594,8 @@ else {
   const answerAt = html.indexOf('class="answer"');
   const exampleAt = html.indexOf('id="pre2020-example"');
   const tableAt = html.indexOf('id="pre2020-table"');
-  if (toolAt < 0 || answerAt < toolAt || exampleAt < answerAt || tableAt < exampleAt) {
-    errors.push("pre2020: tool, answer, example, and table order");
+  if (toolAt < 0 || tableAt < toolAt || answerAt < tableAt || exampleAt < answerAt) {
+    errors.push("pre2020: tool, table, answer, and example order");
   }
   const table = html.match(/<table id="pre2020-table">[\s\S]*?<\/table>/);
   if (!table) errors.push("pre2020: table missing");
@@ -630,7 +630,7 @@ else {
   const toolAt = html.indexOf('id="cord-form"');
   const answerAt = html.indexOf('class="answer"');
   const tableAt = html.indexOf('id="firewood-table"');
-  if (toolAt < 0 || answerAt < toolAt || tableAt < answerAt) errors.push("firewood: tool, answer, and table order");
+  if (toolAt < 0 || tableAt < toolAt || answerAt < tableAt) errors.push("firewood: tool, table, and answer order");
   const table = html.match(/<table id="firewood-table">[\s\S]*?<\/table>/);
   if (!table) errors.push("firewood: table missing");
   else {

@@ -78,6 +78,35 @@ const exampleSentence = firewoodExampleSentence(rows);
     <noscript>
       <p>The search, rating filter, sort, and cord calculator run in your browser. Without that script, the table lists every species and the worked example below uses one published row.</p>
     </noscript>
+    <div class="table-wrap">
+      <table id="firewood-table">
+        <caption>{FIREWOOD_TABLE_CAPTION} Highest listed top of range first.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Species</th>
+            <th scope="col" class="num">Million BTU per cord</th>
+            <th scope="col">Splitting</th>
+            <th scope="col">Sparks</th>
+            <th scope="col">Smoke</th>
+            <th scope="col">Coaling</th>
+            <th scope="col">Extension rating</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr data-species={row.species} data-btu-high={row.btuHigh} data-btu-low={row.btuLow} data-rating={row.overallRating} data-splitting={row.splitting}>
+              <th scope="row">{row.species}</th>
+              <td class="num">{firewoodHeatText(row)}</td>
+              <td>{row.splitting}</td>
+              <td>{row.sparks}</td>
+              <td>{row.smoke}</td>
+              <td>{row.coaling}</td>
+              <td>{row.overallRating}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
     <Answer sentences={sentences} />
     <p>These are not stove ratings and they are not EPA certification numbers. A cord here is the cord the extension table uses. Heat per cord is not heat per hour.</p>
     {example && exampleResult ? (
@@ -111,35 +140,6 @@ const exampleSentence = firewoodExampleSentence(rows);
         </table>
       </div>
     ) : null}
-    <div class="table-wrap">
-      <table id="firewood-table">
-        <caption>{FIREWOOD_TABLE_CAPTION} Highest listed top of range first.</caption>
-        <thead>
-          <tr>
-            <th scope="col">Species</th>
-            <th scope="col" class="num">Million BTU per cord</th>
-            <th scope="col">Splitting</th>
-            <th scope="col">Sparks</th>
-            <th scope="col">Smoke</th>
-            <th scope="col">Coaling</th>
-            <th scope="col">Extension rating</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr data-species={row.species} data-btu-high={row.btuHigh} data-btu-low={row.btuLow} data-rating={row.overallRating} data-splitting={row.splitting}>
-              <th scope="row">{row.species}</th>
-              <td class="num">{firewoodHeatText(row)}</td>
-              <td>{row.splitting}</td>
-              <td>{row.sparks}</td>
-              <td>{row.smoke}</td>
-              <td>{row.coaling}</td>
-              <td>{row.overallRating}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
     <p>Source for every row: <a href={source}>University of Arkansas Division of Agriculture Cooperative Extension Service</a>. The page says the heat values were compiled from USDA Forest Service Leaflet No. 559. Retrieved 2026-10-23.</p>
     <p>How dry firewood is, and the moisture percent each cited source states, is on the <a href="/firewood-moisture/">firewood moisture</a> page.</p>
     <p>These cord values are the heat contents in the <a href="/tools/heating-cost-calculator/">heating cost calculator</a>. That page does not set a cord price.</p>
