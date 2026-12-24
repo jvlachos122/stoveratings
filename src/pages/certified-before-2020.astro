@@ -16,7 +16,16 @@ import {
   nspsReport,
   nspsVisibleText,
 } from "../lib/nsps-2020.js";
-import { articleLd, faqLd } from "../lib/schema.js";
+import {
+  PRE2020_DESCRIPTION,
+  PRE2020_TABLE_CAPTION,
+  PRE2020_TITLE,
+  pre2020CountSentence,
+  pre2020Example,
+  pre2020RowView,
+  previousRoomLines,
+} from "../lib/pre2020-lookup.js";
+import { articleLd, faqLd, webAppLd } from "../lib/schema.js";
 
 const date = catalog.meta.snapshotDate;
 const report = nspsReport(catalog.stoves);
@@ -24,15 +33,94 @@ const parts = nspsCopyParts(report, date);
 const sentences = parts.sentences;
 const faqs = parts.faqs;
 const noLead = parts.noLead;
-const description = metaDescription(sentences);
+const description = metaDescription([PRE2020_DESCRIPTION]);
+const previous = previousRoomLines(catalog.stoves);
+const example = pre2020Example(catalog.stoves);
+const exampleView = example ? pre2020RowView(example) : null;
 assertNspsCopy(nspsVisibleText(parts));
 ---
 
-<Base title="Certified before 2020" description={description} breadcrumbs={[{ href: "/", label: "Home" }, { href: NSPS_PAGE, label: "Certified before 2020" }]} jsonLd={[articleLd("What certified before 2020 means in the EPA wood heater list", description, NSPS_PAGE, date), faqLd(faqs)]}>
+<Base title={PRE2020_TITLE} description={description} breadcrumbs={[{ href: "/", label: "Home" }, { href: NSPS_PAGE, label: "Certified before 2020" }]} jsonLd={[articleLd("What certified before 2020 means in the EPA wood heater list", description, NSPS_PAGE, date), faqLd(faqs), webAppLd("Previously certified EPA model lookup", description, NSPS_PAGE)]}>
   <div class="wrap">
+    <h1>Certified before 2020</h1>
+    <label>Previously certified model line or manufacturer
+      <input id="pre2020-q" type="search" placeholder="Accentra 52i, 3 CB">
+    </label>
+    <p id="pre2020-status" class="small" aria-live="polite">{pre2020CountSentence(catalog.stoves)}</p>
+    <noscript>
+      <p>The search box filters the table in your browser. Without that script, the table lists every previously certified room-heater model line in this snapshot.</p>
+    </noscript>
+    <div class="table-wrap">
+      <table id="pre2020-table">
+        <caption>{PRE2020_TABLE_CAPTION} Snapshot {date}.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Model line</th>
+            <th scope="col">EPA manufacturer</th>
+            <th scope="col">Certification status</th>
+            <th scope="col" class="num">Emission</th>
+            <th scope="col" class="num">HHV efficiency</th>
+            <th scope="col">2020 NSPS</th>
+          </tr>
+        </thead>
+        <tbody id="pre2020-rows">
+          {previous.map((stove) => {
+            const view = pre2020RowView(stove);
+            return (
+              <tr data-search={view.search}>
+                <th scope="row"><a href={view.url}>{view.model}</a></th>
+                <td>{view.manufacturer}</td>
+                <td>{view.status}</td>
+                <td class="num">{view.emission}</td>
+                <td class="num">{view.efficiency}</td>
+                <td>{view.nsps}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+    <Answer sentences={sentences} />
+    {exampleView ? (
+      <div class="table-wrap">
+        <table id="pre2020-example">
+          <caption>Worked example from one previously certified room-heater model line. Snapshot {date}.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Field</th>
+              <th scope="col">Figure</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Model line</th>
+              <td><a href={exampleView.url}>{exampleView.model}</a></td>
+            </tr>
+            <tr>
+              <th scope="row">EPA manufacturer</th>
+              <td>{exampleView.manufacturer}</td>
+            </tr>
+            <tr>
+              <th scope="row">Certification status</th>
+              <td>{exampleView.status}</td>
+            </tr>
+            <tr>
+              <th scope="row">Emission</th>
+              <td>{exampleView.emission}</td>
+            </tr>
+            <tr>
+              <th scope="row">HHV efficiency</th>
+              <td>{exampleView.efficiency}</td>
+            </tr>
+            <tr>
+              <th scope="row">2020 NSPS</th>
+              <td>{exampleView.nsps}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    ) : null}
     <div class="prose">
-      <h1>Certified before 2020</h1>
-      <Answer sentences={sentences} />
       <p>Short definitions of g/hr, HHV, cord wood, and crib wood are in the <a href="/glossary/">glossary</a>.</p>
       <h2>{NSPS_HEADINGS.limit}</h2>
       {parts.standard.map((paragraph) => <p>{paragraph}</p>)}
@@ -101,7 +189,11 @@ assertNspsCopy(nspsVisibleText(parts));
           <li><a href={source.href}>{source.label}</a>{`. Retrieved ${source.retrieved}.`}</li>
         ))}
       </ul>
-      <DataNote items={parts.notes} />
+      <DataNote items={[
+        ...parts.notes,
+        "The lookup on this page searches previously certified room-heater model lines. A blank emission or efficiency is Not listed. It is not zero.",
+      ]} />
     </div>
   </div>
 </Base>
+<script src="/scripts/pre2020-lookup.js" defer></script>
