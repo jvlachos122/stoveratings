@@ -6,24 +6,114 @@ import LogoxNote from "../components/LogoxNote.astro";
 import Base from "../layouts/Base.astro";
 import { firewoodSentences } from "../lib/answers.js";
 import { catalog } from "../lib/catalog.js";
-import { formatNumber, metaDescription } from "../lib/format.js";
+import {
+  FIREWOOD_DESCRIPTION,
+  FIREWOOD_EXAMPLE_CORDS,
+  FIREWOOD_TABLE_CAPTION,
+  FIREWOOD_TITLE,
+  cordBtu,
+  firewoodExample,
+  firewoodExampleSentence,
+  firewoodHeatText,
+  firewoodRatings,
+  firewoodRows,
+  millionBtuText,
+} from "../lib/firewood-chart.js";
+import { metaDescription } from "../lib/format.js";
 import { articleLd, webAppLd } from "../lib/schema.js";
 
-const rows = [...catalog.firewood].sort((a, b) => b.btuHigh - a.btuHigh || b.btuLow - a.btuLow || a.species.localeCompare(b.species));
+const rows = firewoodRows(catalog.firewood);
 const sentences = firewoodSentences(catalog.firewood);
-const description = metaDescription(sentences);
+const description = metaDescription([FIREWOOD_DESCRIPTION]);
 const source = rows[0].sourceUrl;
 const payload = JSON.stringify(rows).replace(/</g, "\\u003c");
+const ratings = firewoodRatings(rows);
+const example = firewoodExample(rows);
+const exampleResult = example ? cordBtu(example, FIREWOOD_EXAMPLE_CORDS, null) : null;
+const exampleSentence = firewoodExampleSentence(rows);
 ---
 
-<Base title="Firewood heat values" description={description} breadcrumbs={[{ href: "/", label: "Home" }, { href: "/firewood-btu-chart/", label: "Firewood heat values" }]} jsonLd={[articleLd("Firewood heat values from a cited extension table", description, "/firewood-btu-chart/", catalog.meta.snapshotDate), webAppLd("Firewood heat comparison", "Compare two species from the cited firewood table.", "/firewood-btu-chart/")]}>
+<Base title={FIREWOOD_TITLE} description={description} breadcrumbs={[{ href: "/", label: "Home" }, { href: "/firewood-btu-chart/", label: "Firewood heat values" }]} jsonLd={[articleLd("Firewood heat values from a cited extension table", description, "/firewood-btu-chart/", catalog.meta.snapshotDate), webAppLd("Firewood BTU table and cord calculator", description, "/firewood-btu-chart/")]}>
   <div class="wrap">
     <h1>Firewood heat values</h1>
+    <form id="cord-form">
+      <div class="filters">
+        <label>Species
+          <select id="cord-species">
+            {rows.map((row) => <option value={row.species} selected={example && row.species === example.species}>{row.species}</option>)}
+          </select>
+        </label>
+        <label>Cords
+          <input id="cord-amount" type="text" inputmode="decimal" value={String(FIREWOOD_EXAMPLE_CORDS)} autocomplete="off">
+        </label>
+        <label>Stove efficiency % (optional)
+          <input id="cord-efficiency" type="text" inputmode="decimal" autocomplete="off">
+        </label>
+      </div>
+      <button type="submit">Calculate cord heat</button>
+    </form>
+    <p id="cord-result" class="result" aria-live="polite">{exampleSentence}</p>
+    <div class="filters">
+      <label>Search species
+        <input id="firewood-search" type="search" autocomplete="off">
+      </label>
+      <label>Extension rating
+        <select id="firewood-rating">
+          <option value="">Any published rating</option>
+          {ratings.map((rating) => <option value={rating}>{rating}</option>)}
+        </select>
+      </label>
+      <label>Sort
+        <select id="firewood-sort">
+          <option value="btu-desc">Million BTU per cord, highest first</option>
+          <option value="btu-asc">Million BTU per cord, lowest first</option>
+          <option value="species-asc">Species, A to Z</option>
+          <option value="species-desc">Species, Z to A</option>
+          <option value="rating-asc">Extension rating, A to Z</option>
+          <option value="splitting-asc">Splitting, A to Z</option>
+        </select>
+      </label>
+    </div>
+    <p id="firewood-filter-status" class="small" aria-live="polite">{rows.length} species in the cited table.</p>
+    <noscript>
+      <p>The search, rating filter, sort, and cord calculator run in your browser. Without that script, the table lists every species and the worked example below uses one published row.</p>
+    </noscript>
     <Answer sentences={sentences} />
     <p>These are not stove ratings and they are not EPA certification numbers. A cord here is the cord the extension table uses. Heat per cord is not heat per hour.</p>
+    {example && exampleResult ? (
+      <div class="table-wrap">
+        <table id="firewood-example">
+          <caption>Worked example from one cited species row. One cord uses the published million BTU per cord figure.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Field</th>
+              <th scope="col">Figure</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Species</th>
+              <td>{example.species}</td>
+            </tr>
+            <tr>
+              <th scope="row">Million BTU per cord</th>
+              <td>{firewoodHeatText(example)}</td>
+            </tr>
+            <tr>
+              <th scope="row">Cords</th>
+              <td>{FIREWOOD_EXAMPLE_CORDS}</td>
+            </tr>
+            <tr>
+              <th scope="row">Total million BTU</th>
+              <td>{millionBtuText(exampleResult.totalLow, exampleResult.totalHigh)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    ) : null}
     <div class="table-wrap">
-      <table>
-        <caption>Fuel values of wood from the University of Arkansas extension table, highest listed top of range first</caption>
+      <table id="firewood-table">
+        <caption>{FIREWOOD_TABLE_CAPTION} Highest listed top of range first.</caption>
         <thead>
           <tr>
             <th scope="col">Species</th>
@@ -37,9 +127,9 @@ const payload = JSON.stringify(rows).replace(/</g, "\\u003c");
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr>
+            <tr data-species={row.species} data-btu-high={row.btuHigh} data-btu-low={row.btuLow} data-rating={row.overallRating} data-splitting={row.splitting}>
               <th scope="row">{row.species}</th>
-              <td class="num">{row.btuLow === row.btuHigh ? formatNumber(row.btuHigh, 1) : `${formatNumber(row.btuLow, 1)} to ${formatNumber(row.btuHigh, 1)}`}</td>
+              <td class="num">{firewoodHeatText(row)}</td>
               <td>{row.splitting}</td>
               <td>{row.sparks}</td>
               <td>{row.smoke}</td>
@@ -74,7 +164,7 @@ const payload = JSON.stringify(rows).replace(/</g, "\\u003c");
     </form>
     <p id="wood-result" class="result" aria-live="polite"></p>
     <script id="firewood-data" type="application/json" set:html={payload} />
-    <DataNote items={["The extension rating column is the source table's overall rating. StoveRatings did not rate the wood.", "Ranges overlap, so sorting by the top of the range does not make the first row the hottest species in every comparison.", "Moisture changes delivered heat. These figures are the published cord values, not a measurement of a particular stack."]} />
+    <DataNote items={["The extension rating column is the source table's overall rating. StoveRatings did not rate the wood.", "Ranges overlap, so sorting by the top of the range does not make the first row the hottest species in every comparison.", "Moisture changes delivered heat. These figures are the published cord values, not a measurement of a particular stack.", "The committed table has no hardwood or softwood column. The filter uses the published extension rating and a species search.", "Usable heat is an estimate: published million BTU times cords times the efficiency percent you enter, divided by 100."]} />
   </div>
 </Base>
 <script src="/scripts/firewood.js" defer></script>

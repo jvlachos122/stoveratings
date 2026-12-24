@@ -117,6 +117,18 @@ import {
 } from "../src/lib/tool-presets.js";
 import { pelletFireboxListed, pelletListSentences, pelletModelLines } from "../src/lib/pellet-list.js";
 import {
+  FIREWOOD_DESCRIPTION,
+  FIREWOOD_TITLE,
+  firewoodExample,
+  firewoodRows,
+} from "../src/lib/firewood-chart.js";
+import {
+  PRE2020_DESCRIPTION,
+  PRE2020_TITLE,
+  pre2020Example,
+  previousRoomLines,
+} from "../src/lib/pre2020-lookup.js";
+import {
   nonCatalyticBandCaption,
   nonCatalyticBandTableRows,
   nonCatalyticCurrentRows,
@@ -564,6 +576,76 @@ else {
   if (toolAt < 0 || answerAt < toolAt || exampleAt < answerAt) errors.push("compare: tool, answer, and example order");
   if (html.includes("cfpub.epa.gov")) errors.push("compare: EPA application host");
   if (html.includes('content="noindex"')) errors.push("compare: unexpected noindex");
+}
+
+const pre2020File = files.find((file) => file.endsWith("/certified-before-2020/index.html"));
+if (!pre2020File) errors.push("missing certified before 2020 page");
+else {
+  const html = decodeHtml(readFileSync(pre2020File, "utf8"));
+  const lines = previousRoomLines(catalog.stoves);
+  const example = pre2020Example(catalog.stoves);
+  if (!html.includes(`<title>${PRE2020_TITLE} · ${siteMeta.name}</title>`)) errors.push("pre2020: title");
+  if (!html.includes(`content="${PRE2020_DESCRIPTION}"`)) errors.push("pre2020: description");
+  if (!html.includes("<h1>Certified before 2020</h1>")) errors.push("pre2020: h1");
+  if (!html.includes('rel="canonical" href="https://stoveratings.com/certified-before-2020/"')) errors.push("pre2020: canonical");
+  if (!html.includes('id="pre2020-q"')) errors.push("pre2020: lookup missing");
+  if (!html.includes('class="answer"')) errors.push("pre2020: answer box");
+  const toolAt = html.indexOf('id="pre2020-q"');
+  const answerAt = html.indexOf('class="answer"');
+  const exampleAt = html.indexOf('id="pre2020-example"');
+  const tableAt = html.indexOf('id="pre2020-table"');
+  if (toolAt < 0 || answerAt < toolAt || exampleAt < answerAt || tableAt < exampleAt) {
+    errors.push("pre2020: tool, answer, example, and table order");
+  }
+  const table = html.match(/<table id="pre2020-table">[\s\S]*?<\/table>/);
+  if (!table) errors.push("pre2020: table missing");
+  else {
+    const rendered = table[0].match(/<tr\b/g) || [];
+    if (rendered.length !== lines.length + 1) errors.push(`pre2020: ${rendered.length - 1} table rows != ${lines.length}`);
+    if (!lines.length) errors.push("pre2020: no-JS list is empty");
+    for (const stove of lines) {
+      if (!table[0].includes(`href="${stove.url}"`)) errors.push(`pre2020: missing ${stove.url}`);
+    }
+  }
+  if (example && !html.includes(`href="${example.url}"`)) errors.push("pre2020: example row missing");
+  if (!html.includes("<noscript>")) errors.push("pre2020: noscript");
+  if (html.includes("cfpub.epa.gov")) errors.push("pre2020: EPA application host");
+  if (html.includes('content="noindex"')) errors.push("pre2020: unexpected noindex");
+}
+
+const firewoodFile = files.find((file) => file.endsWith("/firewood-btu-chart/index.html"));
+if (!firewoodFile) errors.push("missing firewood btu chart page");
+else {
+  const html = decodeHtml(readFileSync(firewoodFile, "utf8"));
+  const rows = firewoodRows(catalog.firewood);
+  const example = firewoodExample(catalog.firewood);
+  if (!html.includes(`<title>${FIREWOOD_TITLE} · ${siteMeta.name}</title>`)) errors.push("firewood: title");
+  if (!html.includes(`content="${FIREWOOD_DESCRIPTION}"`)) errors.push("firewood: description");
+  if (!html.includes("<h1>Firewood heat values</h1>")) errors.push("firewood: h1");
+  if (!html.includes('rel="canonical" href="https://stoveratings.com/firewood-btu-chart/"')) errors.push("firewood: canonical");
+  if (!html.includes('id="cord-form"') || !html.includes('id="firewood-search"') || !html.includes('id="firewood-sort"')) {
+    errors.push("firewood: calculator or filters missing");
+  }
+  if (!html.includes('class="answer"')) errors.push("firewood: answer box");
+  const toolAt = html.indexOf('id="cord-form"');
+  const answerAt = html.indexOf('class="answer"');
+  const tableAt = html.indexOf('id="firewood-table"');
+  if (toolAt < 0 || answerAt < toolAt || tableAt < answerAt) errors.push("firewood: tool, answer, and table order");
+  const table = html.match(/<table id="firewood-table">[\s\S]*?<\/table>/);
+  if (!table) errors.push("firewood: table missing");
+  else {
+    const rendered = table[0].match(/<tr\b/g) || [];
+    if (rendered.length !== rows.length + 1) errors.push(`firewood: ${rendered.length - 1} table rows != ${rows.length}`);
+    for (const row of rows) {
+      if (!table[0].includes(row.species)) errors.push(`firewood: missing ${row.species}`);
+    }
+  }
+  if (example && !html.includes(example.species)) errors.push("firewood: example species missing");
+  if (!html.includes("<noscript>")) errors.push("firewood: noscript");
+  if (LOGOX.enabled && !html.includes('data-affiliate="logox"')) errors.push("firewood: LogOX block missing");
+  if (ETSY.enabled && !html.includes('data-affiliate="etsy"')) errors.push("firewood: Etsy block missing");
+  if (html.includes("cfpub.epa.gov")) errors.push("firewood: EPA application host");
+  if (html.includes('content="noindex"')) errors.push("firewood: unexpected noindex");
 }
 
 const logLength = files.find((file) => file.endsWith("/tools/firebox-log-length/index.html"));

@@ -207,7 +207,8 @@ test("visible copy avoids banned wording and keeps the lookup, the No row, and t
   assert.match(page, /faqLd\(faqs\)/);
   assert.match(page, /articleLd/);
   assert.match(page, /<Answer sentences=\{sentences\} \/>/);
-  assert.doesNotMatch(page, /AggregateRating|@type": "Product"|@type": "Review"|WebApplication/);
+  assert.doesNotMatch(page, /AggregateRating|@type": "Product"|@type": "Review"/);
+  assert.match(page, /webAppLd\(/);
   for (const href of ["/lookup/", "/methodology/", "/catalytic-vs-non-catalytic/", "/wood-stove-tax-credit/", NSPS_PAGE]) {
     assert.match(read("src/lib/nsps-2020.js") + page, new RegExp(href.replaceAll("/", "\\/")));
   }
