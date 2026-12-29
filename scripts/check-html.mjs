@@ -117,6 +117,14 @@ import {
 } from "../src/lib/tool-presets.js";
 import { pelletFireboxListed, pelletListSentences, pelletModelLines } from "../src/lib/pellet-list.js";
 import {
+  PELLET_EMISSION_DESCRIPTION,
+  PELLET_EMISSION_H1,
+  PELLET_EMISSION_TITLE,
+  pelletEmissionRows,
+  pelletEmissionSentences,
+} from "../src/lib/pellet-emission-list.js";
+import { RMH2_DESCRIPTION, RMH2_TITLE, RMH2_URL, similarCertifiedModels } from "../src/lib/similar-certified.js";
+import {
   FIREWOOD_DESCRIPTION,
   FIREWOOD_TITLE,
   firewoodExample,
@@ -1320,6 +1328,56 @@ else if (files.some((file) => file.includes("/tools/emission-finder/") || file.i
   if (!moduleScripts.every((src) => src.startsWith("/") && !src.startsWith("//"))) {
     errors.push("emission: off-site script");
   }
+}
+
+const pelletEmissionFile = files.find((file) => file.endsWith("/cleanest-burning-pellet-stoves/index.html"));
+if (!pelletEmissionFile) errors.push("missing cleanest burning pellet stoves page");
+else {
+  const html = decodeHtml(readFileSync(pelletEmissionFile, "utf8"));
+  const rows = pelletEmissionRows(catalog.stoves);
+  const sentences = pelletEmissionSentences(catalog.stoves, catalog.meta.snapshotDate);
+  if (!html.includes(`<title>${PELLET_EMISSION_TITLE} · ${siteMeta.name}</title>`)) errors.push("pellet emission: title");
+  if (!html.includes(`content="${PELLET_EMISSION_DESCRIPTION}"`)) errors.push("pellet emission: description");
+  if (!html.includes(`<h1>${PELLET_EMISSION_H1}</h1>`)) errors.push("pellet emission: h1");
+  if (!html.includes('rel="canonical" href="https://stoveratings.com/cleanest-burning-pellet-stoves/"')) errors.push("pellet emission: canonical");
+  if (!html.includes('class="answer"')) errors.push("pellet emission: answer box");
+  const answer = html.match(/<div class="answer">([\s\S]*?)<\/div>/);
+  const paragraphs = answer ? answer[1].match(/<p>/g) : [];
+  if (!paragraphs || paragraphs.length < 1 || paragraphs.length > 3) errors.push("pellet emission: answer box sentences");
+  for (const sentence of sentences) {
+    if (!html.includes(sentence)) errors.push("pellet emission: answer sentence missing");
+  }
+  if (!html.includes('id="pellet-emission-finder-table"')) errors.push("pellet emission: finder table missing");
+  if (!html.includes('id="pellet-emission-heat-min"') || !html.includes('id="pellet-emission-emission-min"') || !html.includes('id="pellet-emission-efficiency-min"')) {
+    errors.push("pellet emission: missing heat, emission, or efficiency filter");
+  }
+  const table = html.match(/<table id="pellet-emission-finder-table">[\s\S]*?<\/table>/);
+  if (!table) errors.push("pellet emission: finder table missing");
+  else {
+    const body = table[0].match(/<tbody id="pellet-emission-finder-rows">([\s\S]*?)<\/tbody>/);
+    const rendered = body ? body[1].match(/<tr\b/g) || [] : [];
+    if (rendered.length !== rows.length) errors.push(`pellet emission: ${rendered.length} table rows != ${rows.length}`);
+    if (!rendered.length) errors.push("pellet emission: no-JS list is empty");
+  }
+  if (!html.includes("<noscript>")) errors.push("pellet emission: noscript");
+  if (html.includes("cfpub.epa.gov")) errors.push("pellet emission: EPA application host");
+  if (html.includes('content="noindex"')) errors.push("pellet emission: unexpected noindex");
+}
+
+const rmhFile = files.find((file) => file.endsWith(`${RMH2_URL}index.html`));
+if (!rmhFile) errors.push("missing RMH-2 page");
+else {
+  const html = decodeHtml(readFileSync(rmhFile, "utf8"));
+  const stove = catalog.stoves.find((item) => item.url === RMH2_URL);
+  const similar = stove ? similarCertifiedModels(stove, catalog.stoves) : [];
+  if (!html.includes(`<title>${RMH2_TITLE} · ${siteMeta.name}</title>`)) errors.push("rmh-2: title");
+  if (!html.includes(`content="${RMH2_DESCRIPTION}"`)) errors.push("rmh-2: description");
+  if (!html.includes('id="similar-certified-table"')) errors.push("rmh-2: similar certified table missing");
+  if (stove && !html.includes(`href="${stove.url}"`) && !html.includes(stove.model)) errors.push("rmh-2: model missing");
+  for (const item of similar) {
+    if (!html.includes(`href="${item.url}"`)) errors.push(`rmh-2: missing similar ${item.url}`);
+  }
+  if (html.includes("cfpub.epa.gov")) errors.push("rmh-2: EPA application host");
 }
 
 const hybridFile = files.find((file) => file.endsWith("/hybrid-wood-stoves/index.html"));

@@ -17,6 +17,11 @@ import {
 import { relatedLists } from "../../../lib/lists.js";
 import { modelCertificationSentences } from "../../../lib/model-certification.js";
 import { modelNumberLabels } from "../../../lib/model-number-aliases.js";
+import {
+  similarCertifiedCaption,
+  similarCertifiedModels,
+  similarCertifiedRow,
+} from "../../../lib/similar-certified.js";
 import { stovePageHead } from "../../../lib/stove-page-meta.js";
 
 export function getStaticPaths() {
@@ -39,6 +44,8 @@ function linked(ids) {
 const nearestEmission = linked(stove.nearest.emission);
 const nearestEfficiency = linked(stove.nearest.efficiency);
 const nearestBtu = linked(stove.nearest.btu);
+const similar = similarCertifiedModels(stove, catalog.stoves);
+const similarRows = [stove, ...similar].map(similarCertifiedRow);
 const lists = relatedLists(stove);
 const insertList = stove.type === "Pellet Stove"
   ? { href: "/pellet-stove-inserts/", label: "pellet stove inserts" }
@@ -226,6 +233,38 @@ const notes = [
         </p>
       ) : null
     }
+    <h2 id="similar-certified">Similar certified models</h2>
+    {similar.length ? (
+      <div class="table-wrap">
+        <table id="similar-certified-table">
+          <caption>{similarCertifiedCaption(stove, catalog.meta.snapshotDate)}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Model line</th>
+              <th scope="col">EPA manufacturer</th>
+              <th scope="col">Certification status</th>
+              <th scope="col" class="num">Heat output</th>
+              <th scope="col" class="num">Emission</th>
+              <th scope="col" class="num">HHV efficiency</th>
+            </tr>
+          </thead>
+          <tbody>
+            {similarRows.map((row) => (
+              <tr>
+                <th scope="row"><a href={row.url}>{row.model}</a></th>
+                <td>{row.manufacturer}</td>
+                <td>{row.status}</td>
+                <td class="num">{row.heat}</td>
+                <td class="num">{row.emission}</td>
+                <td class="num">{row.efficiency}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ) : (
+      <p>EPA does not list a heat-output figure to compare, or no other currently certified line of the same type lists one.</p>
+    )}
     <h2 id="similar">Nearest model lines by EPA figures</h2>
     <p>Nearest means the smallest absolute difference on that EPA figure, among other {stove.type || "heater"} model lines that list it. Ties are ordered by model name.</p>
     <h3>Emission</h3>

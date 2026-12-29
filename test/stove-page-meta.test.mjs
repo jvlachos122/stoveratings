@@ -12,6 +12,7 @@ import {
   stoveBaseTitle,
   stoveProductType,
 } from "../src/lib/stove-page-meta.js";
+import { RMH2_DESCRIPTION, RMH2_TITLE, RMH2_URL } from "../src/lib/similar-certified.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -70,9 +71,16 @@ test("indexed stove titles name the model and the published EPA figures", () => 
 
     assert.equal(head.title.includes("StoveRatings"), false, head.title);
     assert.equal(title.endsWith(" · StoveRatings"), true, title);
-    assert.ok(head.title.includes(stove.current ? "currently certified" : "previously certified"), head.title);
-    if (stove.emission != null && stove.emissionUnit === "g/hr") {
-      assert.ok(head.title.includes(`${digits(stove.emission, 3)} g/hr`), head.title);
+    if (stove.url === RMH2_URL) {
+      assert.equal(head.title, RMH2_TITLE);
+      assert.equal(head.description, RMH2_DESCRIPTION);
+      assert.equal(head.title.includes("g/hr"), false);
+      assert.equal(head.description.includes("0.4"), false);
+    } else {
+      assert.ok(head.title.includes(stove.current ? "currently certified" : "previously certified"), head.title);
+      if (stove.emission != null && stove.emissionUnit === "g/hr") {
+        assert.ok(head.title.includes(`${digits(stove.emission, 3)} g/hr`), head.title);
+      }
     }
     assert.equal(BANNED.test(head.title), false, head.title);
     assert.equal(BANNED.test(head.description), false, head.description);
