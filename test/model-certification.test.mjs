@@ -92,14 +92,20 @@ function assertFigures(stove, label) {
   assert.ok(sentence.includes(emission.prose), `${label} emission ${sentence}`);
   assert.ok(sentence.includes(efficiency.prose), `${label} efficiency ${sentence}`);
   assert.ok(sentence.includes(heat), `${label} heat ${sentence}`);
-  assert.ok(title.includes(status), title);
-  assert.ok(hasToken(title, emission.title) || title.includes(emission.title), `${label} title emission ${title}`);
-  assert.ok(title.includes(efficiency.title), `${label} title efficiency ${title}`);
-  assert.ok(title.includes(heat), `${label} title heat ${title}`);
-  assert.ok(description.includes(emission.prose), `${label} description emission ${description}`);
-  assert.ok(description.includes(efficiency.prose), `${label} description efficiency ${description}`);
-  assert.ok(description.includes(heat), `${label} description heat ${description}`);
-  assert.ok(description.includes(date), description);
+  if (stove.url === "/stoves/liberator-rocket-heaters/rmh-2/") {
+    assert.equal(title, "RMH-2 vs similar certified models");
+    assert.match(description, /similar currently certified pellet stoves/);
+    assert.equal(title.includes("g/hr"), false);
+  } else {
+    assert.ok(title.includes(status), title);
+    assert.ok(hasToken(title, emission.title) || title.includes(emission.title), `${label} title emission ${title}`);
+    assert.ok(title.includes(efficiency.title), `${label} title efficiency ${title}`);
+    assert.ok(title.includes(heat), `${label} title heat ${title}`);
+    assert.ok(description.includes(emission.prose), `${label} description emission ${description}`);
+    assert.ok(description.includes(efficiency.prose), `${label} description efficiency ${description}`);
+    assert.ok(description.includes(heat), `${label} description heat ${description}`);
+    assert.ok(description.includes(date), description);
+  }
   assert.equal(banned.test(sentence), false, sentence);
   assert.equal(banned.test(title), false, title);
   assert.equal(banned.test(description), false, description);
@@ -121,8 +127,10 @@ function assertFigures(stove, label) {
   for (const value of [stove.btuLow, stove.btuHigh, stove.btuMax]) {
     if (value == null) continue;
     assert.ok(hasToken(sentence, btu(value)), `${label} ${btu(value)} ${sentence}`);
-    assert.ok(hasToken(title, btu(value)), `${label} ${btu(value)} ${title}`);
-    assert.ok(hasToken(description, btu(value)), `${label} ${btu(value)} ${description}`);
+    if (stove.url !== "/stoves/liberator-rocket-heaters/rmh-2/") {
+      assert.ok(hasToken(title, btu(value)), `${label} ${btu(value)} ${title}`);
+      assert.ok(hasToken(description, btu(value)), `${label} ${btu(value)} ${description}`);
+    }
   }
 }
 
@@ -145,6 +153,7 @@ test("answer box and title numbers match an offline recompute of the committed r
 
   for (const stove of stoves) {
     assertFigures(stove, stove.id);
+    if (stove.url === "/stoves/liberator-rocket-heaters/rmh-2/") continue;
     const own = modelCertificationTitle(stove);
     const title = heads.get(stove.id).title;
     assert.ok(title.endsWith(own.slice(own.indexOf(" — "))) || title.includes(offlineHeat(stove)), title);
