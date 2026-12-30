@@ -4,7 +4,7 @@ import BrandFamily from "../../components/BrandFamily.astro";
 import BrandHubTable from "../../components/BrandHubTable.astro";
 import DataNote from "../../components/DataNote.astro";
 import Base from "../../layouts/Base.astro";
-import { brandHubAnswerParts, brandHubComparisons, brandHubDescription, brandHubH1, brandHubTitle } from "../../lib/brand-hub-facts.js";
+import { brandHubAnswerParts, brandHubComparisons, brandHubCountSentence, brandHubDescription, brandHubH1, brandHubTitle } from "../../lib/brand-hub-facts.js";
 import { brandProse } from "../../lib/brand-copy.js";
 import { catalog, stovesForBrand } from "../../lib/catalog.js";
 import { selectComparePairs } from "../../lib/compare-pairs.js";
@@ -35,6 +35,7 @@ const sentences = redirect
     ]
   : [];
 const paragraphs = brand ? brandHubAnswerParts(brand, lines, date) : [];
+const countSentence = brand ? brandHubCountSentence(lines) : "";
 const prose = brand ? brandProse(brand, lines) : [];
 const comparisons = brand ? brandHubComparisons(lines, catalog.stoves) : [];
 const heading = brand ? brandHubH1(brand, lines) : "";
@@ -100,6 +101,7 @@ const crumbs = redirect
             </p>
           ))}
         </div>
+        <p id="brand-hub-counts">{countSentence}</p>
         <BrandFamily brand={brand} />
         <BrandHubTable lines={lines} brandName={brand.name} action={brand.url} />
         {

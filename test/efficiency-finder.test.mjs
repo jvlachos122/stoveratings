@@ -15,6 +15,7 @@ import {
   efficiencyFireboxCell,
   efficiencyFlags,
   efficiencyHeatCell,
+  efficiencyBrandHubs,
   efficiencyRecord,
   efficiencyRows,
   efficiencyStatusText,
@@ -456,6 +457,28 @@ test("the efficiency page keeps the finder on the existing URL and adds no LogOX
   assert.doesNotMatch(robots, /Disallow:/);
   assert.equal(LOGOX_PLACEMENTS.filter((item) => item.path === "/most-efficient-wood-stoves/").length, 0);
   assert.equal(page.includes("/tools/efficiency-finder/"), false);
+  assert.match(page, /efficiencyBrandHubs/);
+  assert.match(page, /Brand hubs on this list/);
+});
+
+test("efficiency brand hubs are the committed hubs whose model lines appear on the list", () => {
+  const brands = readJson("data/brands.json");
+  const brandBySlug = new Map(brands.map((brand) => [brand.slug, brand]));
+  const rows = efficiencyRows(readJson("data/stoves.json"));
+  const hubs = efficiencyBrandHubs(rows, brandBySlug);
+  const expected = new Map();
+  for (const row of rows) {
+    for (const slug of row.stove.brandSlugs || []) {
+      const brand = brandBySlug.get(slug);
+      if (brand?.url) expected.set(brand.slug, brand);
+    }
+  }
+  const ordered = [...expected.values()].sort((left, right) => left.name.localeCompare(right.name) || left.slug.localeCompare(right.slug));
+  assert.deepEqual(hubs.map((brand) => brand.slug), ordered.map((brand) => brand.slug));
+  assert.equal(hubs.some((brand) => brand.slug === "vermont-castings"), true);
+  assert.equal(hubs.some((brand) => brand.slug === "morso"), true);
+  assert.equal(hubs.some((brand) => brand.slug === "blaze-king"), true);
+  assert.equal(new Set(hubs.map((brand) => brand.url)).size, hubs.length);
 });
 
 test("the browser filter hides, sorts, and parks blank rows under Not reported", () => {

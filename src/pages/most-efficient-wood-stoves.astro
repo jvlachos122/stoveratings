@@ -6,6 +6,7 @@ import Base from "../layouts/Base.astro";
 import { catalog } from "../lib/catalog.js";
 import {
   EFFICIENCY_H1,
+  efficiencyBrandHubs,
   efficiencyFinderNotes,
   efficiencyFinderSentences,
   efficiencyFlags,
@@ -18,6 +19,7 @@ import { articleLd, webAppLd } from "../lib/schema.js";
 const date = catalog.meta.snapshotDate;
 const rows = efficiencyRows(catalog.stoves);
 const flags = efficiencyFlags(rows);
+const brandHubs = efficiencyBrandHubs(rows, catalog.brandBySlug);
 const sentences = efficiencyFinderSentences(catalog.stoves, date);
 const notes = efficiencyFinderNotes();
 const description = metaDescription(sentences);
@@ -35,6 +37,19 @@ const toolName = "Wood stove HHV efficiency filters";
       The <a href="/tools/firebox-log-length/">firebox and log length</a> page does not turn a cubic-foot volume into a piece length.
     </p>
     <EfficiencyFinder rows={rows} flags={flags} />
+    {
+      brandHubs.length ? (
+        <section id="efficiency-brand-hubs" aria-labelledby="efficiency-brand-hubs-heading">
+          <h2 id="efficiency-brand-hubs-heading">Brand hubs on this list</h2>
+          <p>Each link opens that brand's EPA model table, ordered by HHV efficiency.</p>
+          <ul>
+            {brandHubs.map((brand) => (
+              <li><a href={brand.url}>{brand.name}</a></li>
+            ))}
+          </ul>
+        </section>
+      ) : null
+    }
     <p>Pellet stoves are ordered separately on <a href="/most-efficient-pellet-stoves/">the pellet efficiency list</a>.</p>
     <DataNote items={notes} />
   </div>

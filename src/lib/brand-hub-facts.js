@@ -198,6 +198,11 @@ export function brandHubAnswer(brand, lines, snapshotDate) {
   return brandHubAnswerParts(brand, lines, snapshotDate).map((parts) => parts.map((part) => part.text).join(""));
 }
 
+export function brandHubCountSentence(lines) {
+  const facts = brandHubFacts(lines);
+  return `This hub lists ${countNoun(facts.current, "currently certified model line")} and ${countNoun(facts.previous, "previously certified model line")}.`;
+}
+
 export function brandHubH1(brand, lines) {
   const noun = titleNoun(brandHubFacts(lines));
   if (noun.startsWith("model")) return brand.name;
@@ -298,17 +303,19 @@ function metricSentence(facts) {
 
 export function brandHubDescription(brand, lines, snapshotDate) {
   const facts = brandHubFacts(lines);
-  const lead = `${brand.name}: ${formatCount(facts.current)} currently certified and ${formatCount(facts.previous)} previously certified.`;
+  const current = formatCount(facts.current);
+  const previous = formatCount(facts.previous);
   const metric = metricSentence(facts);
-  const split = `The split is ${splitPhrase(facts.split)}.`;
   const dated = `Snapshot ${snapshotDate}.`;
   const candidates = [
-    `${lead} ${metric} ${split} ${dated}`,
-    `${lead} ${metric} ${dated}`,
-    `${lead} ${metric}`,
+    `${brand.name}: ${current} currently certified and ${previous} previously certified. Table ordered by HHV efficiency, highest first. ${metric} ${dated}`,
+    `${brand.name}: ${current} currently certified and ${previous} previously certified. Table ordered by HHV efficiency, highest first. ${metric}`,
+    `${brand.name}: ${current} currently certified, ${previous} previously certified. HHV efficiency highest first. ${metric} ${dated}`,
+    `${brand.name}: ${current} currently certified, ${previous} previously certified. HHV efficiency highest first. ${metric}`,
+    `${brand.name}: ${current} currently certified, ${previous} previously certified. ${metric}`,
   ];
   for (const text of candidates) {
     if (text.length <= 180) return text;
   }
-  return metaDescription([lead, metric]);
+  return metaDescription([candidates.at(-1)]);
 }

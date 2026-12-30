@@ -33,6 +33,11 @@ export function getStaticPaths() {
 
 const { stove } = Astro.props;
 const brand = catalog.brandBySlug.get(stove.primarySlug);
+const hubs = [...new Set(stove.brandSlugs || [])]
+  .map((slug) => catalog.brandBySlug.get(slug))
+  .filter(Boolean)
+  .sort((left, right) => Number(right.slug === stove.primarySlug) - Number(left.slug === stove.primarySlug) || left.name.localeCompare(right.name));
+const hubJoin = hubs.length === 2 ? " and " : ", and ";
 const sentences = modelCertificationSentences(stove, catalog.meta.snapshotDate);
 const modelNumbers = modelNumberLabels(stove.model);
 const head = stovePageHead(stove, catalog.stoves, catalog.meta.snapshotDate);
@@ -76,6 +81,20 @@ const notes = [
   <div class="wrap">
     <h1>{stove.model}</h1>
     <Answer sentences={sentences} />
+    {
+      hubs.length ? (
+        <p id="model-brand-hubs">
+          {hubs.length === 1 ? (
+            <>The <a href={hubs[0].url}>{hubs[0].name} hub</a> lists every EPA model line for this brand, with currently certified and previously certified counts, ordered by HHV efficiency.</>
+          ) : (
+            <>
+              This model line is listed on the{" "}
+              {hubs.map((hub, index) => (<>{index === 0 ? null : index === hubs.length - 1 ? hubJoin : ", "}<a href={hub.url}>{hub.name} hub</a></>))}. Each hub lists currently certified and previously certified counts, ordered by HHV efficiency.
+            </>
+          )}
+        </p>
+      ) : null
+    }
     <p>
       <span class:list={["pill", stove.current ? "pill-current" : "pill-previous"]}>{statusLabel(stove.current)}</span>
       {stove.isNew ? <span class="pill pill-previous">EPA marked New</span> : null}

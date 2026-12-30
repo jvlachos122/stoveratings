@@ -59,6 +59,17 @@ export function efficiencyRows(stoves) {
   return rankByEfficiency(stoves, "Wood Stove").map((stove, index) => efficiencyRecord(stove, index));
 }
 
+export function efficiencyBrandHubs(rows, brandBySlug) {
+  const found = new Map();
+  for (const row of rows || []) {
+    for (const slug of row.stove?.brandSlugs || []) {
+      const brand = brandBySlug?.get(slug);
+      if (brand?.url) found.set(brand.slug, brand);
+    }
+  }
+  return [...found.values()].sort((left, right) => left.name.localeCompare(right.name) || left.slug.localeCompare(right.slug));
+}
+
 export function efficiencyFlags(rows) {
   return filterFlags(rows);
 }
