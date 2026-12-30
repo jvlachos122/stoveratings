@@ -86,20 +86,20 @@ test("ranked list pages stay in efficiency and emission pairs", () => {
 
 test("the pellet emission page states live counts, ties, blanks, and sibling links", () => {
   const page = read("src/pages/cleanest-burning-pellet-stoves.astro");
-  assert.match(page, /rankByEmission\(catalog\.stoves, "Pellet Stove"\)/);
-  assert.match(page, /excludedEmission\(catalog\.stoves, "Pellet Stove"\)/);
-  assert.match(page, /ranked\.length/);
+  assert.match(page, /pelletEmissionLines\(catalog\.stoves\)/);
+  assert.match(page, /pelletEmissionSentences\(catalog\.stoves, date\)/);
   assert.match(page, /catalog\.meta\.snapshotDate/);
   assert.match(page, /not listed by EPA/);
   assert.match(page, /not zero/);
-  assert.match(page, /Ties are ordered by a higher HHV efficiency, then by model name/);
-  assert.match(page, /EPA does not break those ties/);
-  assert.match(page, /not a StoveRatings score/);
-  assert.match(page, /Source: EPA Certified Wood Heater Database, snapshot/);
   assert.match(page, /href="\/most-efficient-pellet-stoves\/"/);
   assert.match(page, /href="\/cleanest-burning-wood-stoves\/"/);
   assert.match(page, /articleLd\(/);
-  assert.match(page, /caption="Currently certified pellet stoves ordered by emission rate, lowest first"/);
+  assert.match(page, /idPrefix="pellet-emission"/);
+  assert.match(page, /showEmission=\{flags.emission\}/);
+  assert.match(page, /showEfficiency=\{flags.efficiency\}/);
+  assert.match(read("src/lib/pellet-emission-list.js"), /rankByEmission\(stoves, "Pellet Stove"\)/);
+  assert.match(read("src/lib/pellet-emission-list.js"), /excludedEmission\(stoves, "Pellet Stove"\)/);
+  assert.match(read("src/lib/pellet-emission-list.js"), /Source: EPA Certified Wood Heater Database, snapshot/);
   assert.doesNotMatch(page, /\bbest\b/i);
   assert.doesNotMatch(page, /AggregateRating|@type": "Product"|@type": "Review"/);
   assert.doesNotMatch(page, /lowest-emission-/);

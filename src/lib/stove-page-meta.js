@@ -10,6 +10,7 @@ import {
   modelCertificationTitle,
   modelPageDescription,
 } from "./model-certification.js";
+import { RMH2_DESCRIPTION, RMH2_TITLE, isRmh2 } from "./similar-certified.js";
 
 const EPA_TYPES = new Set(["Wood Stove", "Pellet Stove", "Hydronic Heater", "Forced Air Furnace"]);
 const TITLE_SEPARATOR = " — ";
@@ -120,6 +121,10 @@ export function buildStovePageHeads(stoves, snapshotDate) {
   const heads = new Map();
   for (const stove of stoves) {
     const indexed = Boolean(stove.indexable);
+    if (isRmh2(stove)) {
+      heads.set(stove.id, { title: RMH2_TITLE, description: RMH2_DESCRIPTION });
+      continue;
+    }
     heads.set(stove.id, {
       title: titleAt(stove, indexed ? titleLevels.get(stove.id) || 0 : 0),
       description: descriptionAt(stove, snapshotDate, indexed ? descriptionLevels.get(stove.id) || 0 : 0),

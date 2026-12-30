@@ -27,6 +27,7 @@ const {
   showSize = true,
   showFirebox = true,
   showEmission = false,
+  showEfficiency = false,
   rowView = hybridRowView,
   sortMode = HYBRID_SORT,
   sortModes = SORT_MODES,
@@ -68,6 +69,16 @@ const formId = `${idPrefix}-finder`;
       {showEmission && flags?.emission ? (
         <label>Emission maximum (g/hr)
           <input id={`${idPrefix}-emission-max`} name="emission-max" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
+        </label>
+      ) : null}
+      {showEfficiency && flags?.efficiency ? (
+        <label>HHV efficiency minimum (%)
+          <input id={`${idPrefix}-efficiency-min`} name="efficiency-min" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
+        </label>
+      ) : null}
+      {showEfficiency && flags?.efficiency ? (
+        <label>HHV efficiency maximum (%)
+          <input id={`${idPrefix}-efficiency-max`} name="efficiency-max" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
         </label>
       ) : null}
       <label>Sort
