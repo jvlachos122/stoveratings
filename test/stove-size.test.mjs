@@ -27,6 +27,7 @@ import {
   selectOverlaps,
   sizeFaqs,
   sizeOverlapPayload,
+  sizeWorkedExample,
 } from "../src/lib/stove-size.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -269,8 +270,14 @@ test("common sizes and the 2,000 sq ft moderate example are recomputed from the 
   const fromPayload = selectOverlaps(payload.models, range.low, range.high).map(overlapRowView);
   assert.deepEqual(fromPayload, listed.map(overlapRowView));
 
+  const worked = sizeWorkedExample(stoves, meta.snapshotDate);
+  assert.ok(worked.rows.length > 0);
+  assert.equal(worked.rows.every((stove) => stove.current && stove.type === "Wood Stove"), true);
+  const expectedExample = overlapModels(stoves, range.low, range.high).filter((stove) => stove.type === "Wood Stove").slice(0, 3);
+  assert.deepEqual(worked.rows.map((stove) => stove.id), expectedExample.map((stove) => stove.id));
   const faqs = sizeFaqs(stoves, meta.snapshotDate);
   assert.deepEqual(faqs.map((faq) => faq.question), [
+    "What size wood stove do I need for 2,000 sq ft?",
     "How many BTU to heat 2,000 sq ft?",
     "How many BTU to heat 1,000 sq ft?",
     "What does an overlapping EPA heat-output range mean?",
@@ -278,8 +285,8 @@ test("common sizes and the 2,000 sq ft moderate example are recomputed from the 
   assert.match(faqs[0].answer, /40,000/);
   assert.match(faqs[0].answer, /150,000/);
   assert.match(faqs[0].answer, /not a room-by-room heat-loss calculation/);
-  assert.match(faqs[2].answer, /not listed by EPA/);
-  assert.match(faqs[2].answer, /not treated as zero/);
+  assert.match(faqs[3].answer, /not listed by EPA/);
+  assert.match(faqs[3].answer, /not treated as zero/);
   assert.match(faqs.map((faq) => `${faq.question} ${faq.answer}`).join(" "), /not a recommendation or a sizing guarantee/);
   assert.equal(banned.test(sentences.join(" ")), false);
   assert.equal(banned.test(faqs.map((faq) => `${faq.question} ${faq.answer}`).join(" ")), false);
@@ -302,6 +309,8 @@ test("copy states the sort rule, keeps the factors, and skips banned sizing lang
   assert.equal(banned.test(text), false);
   assert.doesNotMatch(text, /IECC|climate zone|DOE zone/i);
   assert.match(page, /faqLd\(faqs\)/);
+  assert.match(page, /stove-size-example/);
+  assert.match(page, /What size wood stove do I need/);
   assert.match(page, /SIZE_TABLE_CAPTION/);
   assert.match(page, /id="size-table"/);
   assert.match(page, /id="size-inserts"/);

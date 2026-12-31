@@ -43,6 +43,10 @@ const description = metaDescription(sentences);
       The median HHV efficiency of those {block.efficiencyN} rows is {formatNumber(block.efficiencyMedian, 2)} percent.
     </p>
     <p>The full snapshot has {catalog.stats.roomAllByType["Pellet Stove"]} pellet-stove rows, including previously certified models. Central heaters that burn pellets are listed under <a href="/pellet-boilers/">pellet boilers</a> and <a href="/wood-furnaces/">forced-air furnaces</a>.</p>
+    <p>
+      The <a href="/tools/stove-size-calculator/">stove size calculator</a> compares a planning BTU/hr range with the heat output EPA listed.
+      The <a href="/tools/heating-cost-calculator/">heating cost calculator</a> uses the HHV efficiency EPA listed and the amount you enter per ton.
+    </p>
     {listedFirebox ? (
       <>
         <h2>Firebox size</h2>

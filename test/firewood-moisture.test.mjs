@@ -56,6 +56,9 @@ test("every moisture citation has a URL and a retrieved date, and the copy does 
   const answerAt = page.indexOf("<Answer");
   const tableAt = page.indexOf("<table");
   assert.ok(answerAt >= 0 && tableAt > answerAt);
+  assert.match(page, /moisture-example/);
+  assert.match(page, /What moisture content should firewood be/);
+  assert.equal(parts.faqs[0].question, "What moisture content should firewood be?");
 });
 
 test("cited moisture figures stay attached to the source that stated them", () => {

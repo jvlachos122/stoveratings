@@ -215,10 +215,21 @@ export function chartParagraphs() {
   ];
 }
 
+export function moistureWorkedExample() {
+  return {
+    caption: "Worked example: checking one split piece against the cited moisture figures",
+    sentences: [
+      "The EPA moisture-meter flyer says to split the wood, test the newly split side, and put the probes into the wood grain, then see the meter instructions.",
+      "EPA Burn Wise says properly dried wood should read 20% or less on a moisture meter, and the flyer says ready to burn means below 20% moisture content. Neither EPA page states whether that percent is oven-dry basis or wet basis.",
+      "Missouri Extension G5450 describes air-dried hardwood as about 20% on an oven-dry basis and gives about 7,100 Btu per pound at about 20% moisture, against about 4,900 Btu per pound at 75% oven-dry moisture. Those are that guide's figures, not a meter reading from this site.",
+    ],
+  };
+}
+
 export function moistureFaqs() {
   return [
     {
-      question: "How dry should firewood be?",
+      question: "What moisture content should firewood be?",
       answer: "EPA Burn Wise says properly dried wood should read 20% or less on a moisture meter, and the EPA moisture-meter flyer says ready to burn means below 20% moisture content. Missouri Extension G5451 says the ideal moisture content for firewood is 20% or less. Missouri Extension G5450 describes air-dried hardwood as about 20% on an oven-dry basis. Penn State Extension says about 20%. University of Minnesota Extension Bulletin 436 says wood stacked outdoors dries to about 15 to 25%. The University of Arkansas fireplace page says seasoned wood has a moisture content of 20% or less.",
     },
     {
@@ -275,6 +286,7 @@ export function moistureParts() {
     check: checkParagraphs(),
     why: whyParagraphs(),
     chart: chartParagraphs(),
+    example: moistureWorkedExample(),
     notes: moistureNotes(),
     targetCaption: TARGET_CAPTION,
     seasonCaption: SEASON_CAPTION,
@@ -286,6 +298,8 @@ export function moistureVisibleText(parts = moistureParts()) {
   return [
     parts.sentences.join(" "),
     `Sources retrieved ${MOISTURE_RETRIEVED}.`,
+    parts.example.caption,
+    parts.example.sentences.join(" "),
     parts.targetCaption,
     "Source",
     "Moisture the source states",

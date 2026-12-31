@@ -1,4 +1,5 @@
 /** Shared heating-cost math. The page and the unit tests both use this file. */
+import { formatCount, formatNumber } from "./format.js";
 
 export const SHORT_TON_POUNDS = 2000;
 
@@ -317,4 +318,97 @@ export function sharedRetrieved(rows) {
   const dates = [...new Set(rows.map((row) => row.retrieved))];
   if (dates.length !== 1 || !dates[0]) return null;
   return dates[0];
+}
+
+export const HEATING_COST_TITLE = "How much does wood heat cost";
+export const HEATING_COST_H1 = "How much does it cost to heat with wood";
+export const HEATING_EXAMPLE_SQFT = 2000;
+export const HEATING_EXAMPLE_BAND_ID = "moderate";
+export const HEATING_EXAMPLE_END = "low";
+export const HEATING_EXAMPLE_HOURS = 1000;
+export const HEATING_EXAMPLE_SPECIES = "Oaks: red oak family";
+export const HEATING_EXAMPLE_CAPTION = "Worked example assumptions for heating with wood, with the cord price left as an input";
+
+function heatingBandById(id) {
+  return SIZE_BANDS.find((band) => band.id === id) || null;
+}
+
+export function exampleWoodModel(stoves) {
+  const pool = (stoves || []).filter(
+    (stove) => stove.current === true && stove.type === "Wood Stove" && stove.efficiency != null,
+  );
+  pool.sort((left, right) => right.efficiency - left.efficiency || left.model.localeCompare(right.model) || String(left.id || "").localeCompare(String(right.id || "")));
+  return pool[0] || null;
+}
+
+export function exampleSpecies(firewood) {
+  return (firewood || []).find((row) => row.species === HEATING_EXAMPLE_SPECIES) || null;
+}
+
+export function heatingCostExample({ stoves, firewood, snapshotDate }) {
+  const model = exampleWoodModel(stoves);
+  const species = exampleSpecies(firewood);
+  const band = heatingBandById(HEATING_EXAMPLE_BAND_ID);
+  if (!model) throw new Error("heating cost example needs a currently certified wood stove with HHV efficiency");
+  if (!species) throw new Error(`missing species ${HEATING_EXAMPLE_SPECIES}`);
+  if (!band) throw new Error(`missing band ${HEATING_EXAMPLE_BAND_ID}`);
+  const factor = HEATING_EXAMPLE_END === "high" ? band.high : band.low;
+  const delivered = deliveredMmbtuFromSize(HEATING_EXAMPLE_SQFT, factor, HEATING_EXAMPLE_HOURS);
+  if (delivered == null) throw new Error("heating cost example season heat did not compute");
+  const units = fuelUnits({
+    deliveredMmbtu: delivered,
+    btuLow: species.btuLow * 1_000_000,
+    btuHigh: species.btuHigh * 1_000_000,
+    efficiencyPercent: model.efficiency,
+  });
+  if (!units.ok) throw new Error("heating cost example cord count did not compute");
+  const area = formatCount(HEATING_EXAMPLE_SQFT);
+  const hours = formatCount(HEATING_EXAMPLE_HOURS);
+  const deliveredText = formatPlainNumber(delivered, 4);
+  const efficiency = formatNumber(model.efficiency, 2);
+  const cordsLow = formatPlainNumber(units.unitsLow, 4);
+  const cordsHigh = formatPlainNumber(units.unitsHigh, 4);
+  const cordText = cordsLow === cordsHigh ? `${cordsLow} cord` : `${cordsLow} to ${cordsHigh} cords`;
+  const heatText = cordHeatText(species.btuLow, species.btuHigh);
+  return {
+    model,
+    species,
+    band,
+    factor,
+    delivered,
+    units,
+    caption: HEATING_EXAMPLE_CAPTION,
+    sentences: [
+      `EPA lists ${model.model} as currently certified with Overall Efficiency-HHV (%) of ${efficiency} percent in the snapshot dated ${snapshotDate}.`,
+      `This example uses ${area} square feet, the ${band.label.toLowerCase()} band ${HEATING_EXAMPLE_END} factor of ${factor} BTU per hour per square foot, and ${hours} hours. Those planning figures are StoveRatings assumptions, not EPA figures. Season heat is ${deliveredText} million BTU delivered.`,
+      `${species.species} lists ${heatText} in the University of Arkansas cord table. At ${efficiency} percent HHV, that season heat uses ${cordText}. Cord price is not in this snapshot. Enter the price you pay; the season cost is that cord count times the price you enter.`,
+    ],
+    rows: [
+      { label: "EPA model line", value: model.model, source: `EPA Certified Wood Heater Database, snapshot ${snapshotDate}` },
+      { label: "HHV efficiency", value: `${efficiency} percent`, source: "Overall Efficiency-HHV (%) on the primary EPA row" },
+      { label: "Season heat", value: `${deliveredText} million BTU delivered`, source: `${area} sq ft × ${factor} BTU/hr per sq ft × ${hours} hours, divided by 1,000,000` },
+      { label: "Cord heat", value: heatText, source: "University of Arkansas extension table compiled from USDA Forest Service Leaflet No. 559" },
+      { label: "Cords for that season heat", value: cordText, source: "Season heat ÷ (HHV efficiency ÷ 100) ÷ million BTU per cord" },
+      { label: "Cord price", value: "Enter the price you pay. Not a fact on this page.", source: "No official residential cord price is committed in this snapshot" },
+    ],
+  };
+}
+
+export function heatingCostFaqs({ stoves, firewood, snapshotDate }) {
+  const example = heatingCostExample({ stoves, firewood, snapshotDate });
+  const efficiency = formatNumber(example.model.efficiency, 2);
+  return [
+    {
+      question: "How much does it cost to heat with wood?",
+      answer: `This calculator reports dollars per million BTU of heat delivered, and the dollars for the heating season you enter. ${example.sentences[0]} ${example.sentences[1]} ${example.sentences[2]}`,
+    },
+    {
+      question: "Why is there no cord wood price?",
+      answer: "This snapshot has no official residential cord price, so the cord-price field starts empty. Enter the price you pay per cord. A blank price is not treated as zero, and the page does not invent a cord price.",
+    },
+    {
+      question: "What efficiency does the heating cost calculator use?",
+      answer: `The calculator uses Overall Efficiency-HHV (%) from the EPA Certified Wood Heater Database when a model line lists it. The worked example uses ${example.model.model} at ${efficiency} percent in the snapshot dated ${snapshotDate}. A blank efficiency is not listed by EPA and is not treated as zero. You can replace the number.`,
+    },
+  ];
 }
