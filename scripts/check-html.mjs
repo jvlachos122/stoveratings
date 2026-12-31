@@ -25,6 +25,7 @@ import {
   sizeFaqs,
   bandById,
   EXAMPLE_SQFT,
+  sizeWorkedExample,
 } from "../src/lib/stove-size.js";
 import {
   LENGTH_TABLE_CAPTION,
@@ -48,6 +49,7 @@ import {
   assertMoistureCopy,
   moistureFaqs,
   moistureParts,
+  moistureWorkedExample,
   moistureSources,
   moistureVisibleText,
 } from "../src/lib/firewood-moisture.js";
@@ -69,6 +71,7 @@ import {
   isOfficialBurnUrl,
 } from "../src/lib/burn-rules.js";
 import { catalog, stovesForBrand } from "../src/lib/catalog.js";
+import { heatingCostExample, heatingCostFaqs } from "../src/lib/heating-cost.js";
 import { brandHubAnswer, brandHubAnswerParts, brandHubCountSentence, brandHubDescription, brandHubH1, brandHubTitle } from "../src/lib/brand-hub-facts.js";
 import { brandHubRows } from "../src/lib/brand-hub-table.js";
 import {
@@ -307,6 +310,27 @@ else {
   const answer = html.match(/<div class="answer">([\s\S]*?)<\/div>/);
   const paragraphs = answer ? answer[1].match(/<p>/g) : [];
   if (!paragraphs || paragraphs.length < 1 || paragraphs.length > 3) errors.push("heating cost: answer box sentences");
+  const heatingExample = heatingCostExample({
+    stoves: catalog.stoves,
+    firewood: catalog.firewood,
+    snapshotDate: catalog.meta.snapshotDate,
+  });
+  const heatingFaqs = heatingCostFaqs({
+    stoves: catalog.stoves,
+    firewood: catalog.firewood,
+    snapshotDate: catalog.meta.snapshotDate,
+  });
+  const heatingAnswerAt = html.indexOf('class="answer"');
+  const heatingExampleAt = html.indexOf('id="heating-cost-example"');
+  if (heatingAnswerAt < 0 || heatingExampleAt < heatingAnswerAt) errors.push("heating cost: worked example is not after the answer");
+  if (!html.includes(heatingExample.caption)) errors.push("heating cost: worked example caption");
+  for (const sentence of heatingExample.sentences) {
+    if (!html.includes(sentence)) errors.push("heating cost: worked example sentence missing");
+  }
+  if (!html.includes(heatingExample.model.url)) errors.push("heating cost: worked example model link");
+  for (const faq of heatingFaqs) {
+    if (!html.includes(faq.question) || !html.includes(faq.answer)) errors.push(`heating cost: FAQ missing ${faq.question}`);
+  }
   const h1 = html.match(/<h1\b/g) || [];
   if (h1.length !== 1) errors.push(`heating cost: ${h1.length} h1`);
   if (!html.includes('rel="canonical" href="https://stoveratings.com/tools/heating-cost-calculator/"')) {
@@ -327,13 +351,20 @@ else {
     if (data) {
       const types = new Set();
       collectTypes(data, types);
-      for (const required of ["BreadcrumbList", "WebApplication"]) {
+      for (const required of ["BreadcrumbList", "WebApplication", "FAQPage"]) {
         if (!types.has(required)) errors.push(`heating cost: missing ${required}`);
       }
-      for (const banned of ["Product", "Review", "AggregateRating", "FAQPage"]) {
+      for (const banned of ["Product", "Review", "AggregateRating"]) {
         if (types.has(banned)) errors.push(`heating cost: forbidden ${banned}`);
       }
       const graph = Array.isArray(data["@graph"]) ? data["@graph"] : [];
+      const faq = graph.find((node) => node["@type"] === "FAQPage");
+      const questions = faq?.mainEntity || [];
+      if (questions.length !== heatingFaqs.length) errors.push("heating cost: FAQ count");
+      for (const item of heatingFaqs) {
+        const match = questions.find((question) => question.name === item.question);
+        if (!match || match.acceptedAnswer?.text !== item.answer) errors.push(`heating cost: FAQ JSON-LD ${item.question}`);
+      }
       const app = graph.find((node) => node["@type"] === "WebApplication");
       if (!app || app.creator?.["@type"] !== "Organization" || app.publisher?.["@type"] !== "Organization") {
         errors.push("heating cost: WebApplication creator and publisher must be Organization");
@@ -442,6 +473,17 @@ else {
   }
   const exampleBand = bandById("moderate");
   if (!html.includes(planningSentence(EXAMPLE_SQFT, exampleBand))) errors.push("stove size: worked example");
+  const sizeExample = sizeWorkedExample(stoves, meta.snapshotDate);
+  const sizeAnswerAt = html.indexOf('class="answer"');
+  const sizeExampleAt = html.indexOf('id="stove-size-example"');
+  if (sizeAnswerAt < 0 || sizeExampleAt < sizeAnswerAt) errors.push("stove size: worked example is not after the answer");
+  if (!html.includes(sizeExample.caption)) errors.push("stove size: worked example caption");
+  for (const sentence of sizeExample.sentences) {
+    if (!html.includes(sentence)) errors.push("stove size: worked example sentence missing");
+  }
+  for (const stove of sizeExample.rows) {
+    if (!html.includes(`href="${stove.url}"`)) errors.push(`stove size: worked example missing ${stove.url}`);
+  }
   if (!html.includes(excludedSentence(excludedHeatCount(stoves)))) errors.push("stove size: excluded count");
   if (!html.includes("not listed by EPA") || !html.includes("not zero")) errors.push("stove size: blank wording");
   if (!html.includes("lab test range") || !html.includes("not a sizing guarantee")) errors.push("stove size: overlap caveat");
@@ -466,6 +508,15 @@ else {
       }
       for (const banned of ["Product", "Review", "AggregateRating"]) {
         if (types.has(banned)) errors.push(`stove size: forbidden ${banned}`);
+      }
+      const graph = Array.isArray(data["@graph"]) ? data["@graph"] : [];
+      const faq = graph.find((node) => node["@type"] === "FAQPage");
+      const questions = faq?.mainEntity || [];
+      const faqs = sizeFaqs(stoves, meta.snapshotDate);
+      if (questions.length !== faqs.length) errors.push("stove size: FAQ count");
+      for (const item of faqs) {
+        const match = questions.find((question) => question.name === item.question);
+        if (!match || match.acceptedAnswer?.text !== item.answer) errors.push(`stove size: FAQ JSON-LD ${item.question}`);
       }
     }
   }
@@ -760,8 +811,15 @@ else {
   const paragraphs = answer ? answer[1].match(/<p>/g) : [];
   if (!paragraphs || paragraphs.length !== 3) errors.push("firewood moisture: answer box sentences");
   const answerAt = html.indexOf('class="answer"');
+  const exampleAt = html.indexOf('id="moisture-example"');
   const tableAt = html.indexOf("<table");
+  if (answerAt < 0 || exampleAt < answerAt) errors.push("firewood moisture: worked example is not after the answer");
   if (answerAt < 0 || tableAt < 0 || answerAt > tableAt) errors.push("firewood moisture: answer box is not before the tables");
+  const moistureExample = moistureWorkedExample();
+  if (!html.includes(moistureExample.caption)) errors.push("firewood moisture: worked example caption");
+  for (const sentence of moistureExample.sentences) {
+    if (!html.includes(sentence)) errors.push("firewood moisture: worked example sentence missing");
+  }
   for (const sentence of parts.sentences) {
     if (!html.includes(sentence)) errors.push("firewood moisture: answer sentence missing");
   }

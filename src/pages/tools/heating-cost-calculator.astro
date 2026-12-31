@@ -7,13 +7,17 @@ import Base from "../../layouts/Base.astro";
 import { catalog } from "../../lib/catalog.js";
 import { metaDescription } from "../../lib/format.js";
 import {
+  HEATING_COST_H1,
+  HEATING_COST_TITLE,
   SIZE_BANDS,
   cordHeatText,
   heatContentText,
+  heatingCostExample,
+  heatingCostFaqs,
   heatingSentences,
   sharedRetrieved,
 } from "../../lib/heating-cost.js";
-import { webAppLd } from "../../lib/schema.js";
+import { faqLd, webAppLd } from "../../lib/schema.js";
 
 const heat = catalog.fuelHeat;
 const prices = catalog.fuelPrices;
@@ -41,6 +45,16 @@ const sentences = heatingSentences({
   fuelRetrieved,
 });
 const description = metaDescription(sentences);
+const example = heatingCostExample({
+  stoves: catalog.stoves,
+  firewood: catalog.firewood,
+  snapshotDate: catalog.meta.snapshotDate,
+});
+const faqs = heatingCostFaqs({
+  stoves: catalog.stoves,
+  firewood: catalog.firewood,
+  snapshotDate: catalog.meta.snapshotDate,
+});
 const species = [...catalog.firewood].sort((a, b) => a.species.localeCompare(b.species));
 const pelletHeat = heat.filter((row) => row.id.startsWith("pellets-"));
 const comparison = ["natural-gas", "propane", "heating-oil", "electricity"].map((id) => heat.find((row) => row.id === id));
@@ -50,17 +64,43 @@ const woodSource = catalog.firewood[0].sourceUrl;
 ---
 
 <Base
-  title="Heating cost calculator"
+  title={HEATING_COST_TITLE}
   description={description}
   breadcrumbs={[
     { href: "/", label: "Home" },
     { href: "/tools/heating-cost-calculator/", label: "Heating cost calculator" },
   ]}
-  jsonLd={[webAppLd("Heating cost calculator", description, "/tools/heating-cost-calculator/")]}
+  jsonLd={[webAppLd("Heating cost calculator", description, "/tools/heating-cost-calculator/"), faqLd(faqs)]}
 >
   <div class="wrap">
-    <h1>Heating cost calculator</h1>
+    <h1>{HEATING_COST_H1}</h1>
     <Answer sentences={sentences} />
+    <section id="heating-cost-example" aria-labelledby="heating-cost-example-heading">
+      <h2 id="heating-cost-example-heading">Worked example</h2>
+      {example.sentences.map((sentence) => <p>{sentence}</p>)}
+      <div class="table-wrap">
+        <table>
+          <caption>{example.caption}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Assumption</th>
+              <th scope="col">Value</th>
+              <th scope="col">Source</th>
+            </tr>
+          </thead>
+          <tbody>
+            {example.rows.map((row) => (
+              <tr>
+                <th scope="row">{row.label}</th>
+                <td>{row.label === "EPA model line" ? <a href={example.model.url}>{row.value}</a> : row.value}</td>
+                <td>{row.source}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p>Enter the cord price you pay in the calculator below. That field starts empty. A blank is not a price and is not zero.</p>
+    </section>
     <p>
       Related pages: <a href="/firewood-btu-chart/">firewood heat values</a>,
       <a href="/firewood-moisture/">firewood moisture</a>,
@@ -345,6 +385,13 @@ const woodSource = catalog.firewood[0].sourceUrl;
         {prices.map((row) => <li>{row.label} price: {row.sourceNote}</li>)}
       </ul>
     </details>
+    <h2>Questions</h2>
+    {faqs.map((faq) => (
+      <section>
+        <h3>{faq.question}</h3>
+        <p>{faq.answer}</p>
+      </section>
+    ))}
     <DataNote
       items={[
         `EPA efficiency is Overall Efficiency-HHV (%) on the primary row of the model line, snapshot ${catalog.meta.snapshotDate}. If EPA left that cell blank, this page says not listed by EPA and does not insert zero.`,

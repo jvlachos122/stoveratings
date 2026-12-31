@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { webAppLd } from "../src/lib/schema.js";
+import { faqLd, webAppLd } from "../src/lib/schema.js";
+import { formatNumber } from "../src/lib/format.js";
 import {
   EFFICIENCY_MISSING,
   PRICE_MISSING,
@@ -18,6 +19,8 @@ import {
   efficiencyVaries,
   formatUsd,
   formatUsdRange,
+  heatingCostExample,
+  heatingCostFaqs,
   heatingCostPayload,
   heatingModels,
   heatingSentences,
@@ -301,6 +304,40 @@ print("fuel loader ok")
   assert.match(result.stdout, /fuel loader ok/);
 });
 
+test("the worked example and FAQ use committed EPA and cord-heat rows, with no cord price as a fact", () => {
+  const stoves = readJson("stoves.json");
+  const firewood = readJson("firewood.json");
+  const snapshotDate = readJson("meta.json").snapshotDate;
+  const example = heatingCostExample({ stoves, firewood, snapshotDate });
+  const expectedModel = stoves
+    .filter((stove) => stove.current === true && stove.type === "Wood Stove" && stove.efficiency != null)
+    .sort((left, right) => right.efficiency - left.efficiency || left.model.localeCompare(right.model) || String(left.id || "").localeCompare(String(right.id || "")))[0];
+  const expectedSpecies = firewood.find((row) => row.species === "Oaks: red oak family");
+  assert.equal(example.model.id, expectedModel.id);
+  assert.equal(example.species.species, expectedSpecies.species);
+  assert.equal(example.species.btuLow, expectedSpecies.btuLow);
+  assert.equal(example.species.btuHigh, expectedSpecies.btuHigh);
+  assert.match(example.sentences.join(" "), new RegExp(expectedModel.model.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.match(example.sentences.join(" "), new RegExp(`${formatNumber(expectedModel.efficiency, 2)} percent`));
+  assert.match(example.sentences.join(" "), /Enter the price you pay/);
+  assert.doesNotMatch(example.sentences.join(" "), /\$\d/);
+  const faqs = heatingCostFaqs({ stoves, firewood, snapshotDate });
+  assert.equal(faqs[0].question, "How much does it cost to heat with wood?");
+  const faq = faqLd(faqs);
+  assert.equal(faq.mainEntity.length, faqs.length);
+  for (const item of faqs) {
+    const match = faq.mainEntity.find((question) => question.name === item.question);
+    assert.equal(match.acceptedAnswer.text, item.answer);
+  }
+  const page = readFileSync(join(root, "src/pages/tools/heating-cost-calculator.astro"), "utf8");
+  assert.match(page, /id="heating-cost-example"/);
+  assert.ok(page.indexOf("<Answer") < page.indexOf('id="heating-cost-example"'));
+  for (const item of faqs) {
+    assert.equal(page.includes("faq.question"), true);
+    assert.equal(page.includes("faq.answer"), true);
+  }
+});
+
 test("the calculator page is one WebApplication with an answer box and no review markup", () => {
   const page = readFileSync(join(root, "src/pages/tools/heating-cost-calculator.astro"), "utf8");
   const layout = readFileSync(join(root, "src/layouts/Base.astro"), "utf8");
@@ -321,11 +358,14 @@ test("the calculator page is one WebApplication with an answer box and no review
   assert.equal(payload.firewood[0].overallRating, undefined);
   assert.equal(payload.snapshotDate, "2026-10-23");
   assert.match(page, /Heating cost calculator/);
+  assert.match(page, /HEATING_COST_TITLE/);
+  assert.match(page, /faqLd\(faqs\)/);
+  assert.match(page, /heating-cost-example/);
   assert.match(page, /breadcrumbs=/);
   assert.match(layout, /rel="canonical"/);
   assert.match(layout, /name="description"/);
   assert.match(layout, /BreadcrumbList/);
-  assert.doesNotMatch(page, /AggregateRating|FAQPage|@type": "Product"|@type": "Review"/);
+  assert.doesNotMatch(page, /AggregateRating|@type": "Product"|@type": "Review"/);
   const app = webAppLd("Heating cost calculator", "x".repeat(50), "/tools/heating-cost-calculator/");
   assert.equal(app["@type"], "WebApplication");
   assert.equal(app.creator["@type"], "Organization");

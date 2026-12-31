@@ -327,8 +327,37 @@ export function btuAnswer(stoves, sqft, snapshotDate) {
   return `For ${formatCount(sqft)} sq ft, multiply the floor area by the StoveRatings band factor. ${bandBits.join(". ")}. Those factors are for an 8-foot ceiling. They are not EPA figures and they are not a room-by-room heat-loss calculation. In the ${snapshotDate} snapshot, ${wood} and ${pellet} list a heat-output range that overlaps the moderate band. EPA heat output is a lab test range, not delivered room heat, and that overlap is a starting list, not a recommendation or a sizing guarantee.`;
 }
 
+export function sizeQuestion(sqft) {
+  return `What size wood stove do I need for ${formatCount(sqft)} sq ft?`;
+}
+
+export function sizeExampleRows(stoves, limit = 3) {
+  const band = bandById(EXAMPLE_BAND_ID);
+  const range = planningRange(EXAMPLE_SQFT, band);
+  return overlapModels(stoves, range.low, range.high)
+    .filter((stove) => stove.type === "Wood Stove")
+    .slice(0, limit);
+}
+
+export function sizeWorkedExample(stoves, snapshotDate) {
+  const band = bandById(EXAMPLE_BAND_ID);
+  const range = planningRange(EXAMPLE_SQFT, band);
+  const rows = sizeExampleRows(stoves);
+  const counts = countBySide(overlapModels(stoves, range.low, range.high));
+  return {
+    caption: `Worked example: ${formatCount(EXAMPLE_SQFT)} sq ft in the moderate band, with currently certified wood-stove model lines from the EPA snapshot`,
+    sentences: [
+      planningSentence(EXAMPLE_SQFT, band),
+      `In the ${snapshotDate} snapshot, ${formatCount(counts.wood)} currently certified wood-stove model lines and ${formatCount(counts.pellet)} currently certified pellet-stove model lines list an EPA heat-output range that overlaps ${planningSpan(range)} BTU/hr.`,
+      "The factors assume an 8-foot ceiling. They are StoveRatings planning factors, not EPA figures. EPA heat output is a lab test range, not delivered room heat, and an overlap is a starting list, not a sizing guarantee.",
+    ],
+    rows,
+  };
+}
+
 export function sizeFaqs(stoves, snapshotDate) {
   return [
+    { question: sizeQuestion(2000), answer: btuAnswer(stoves, 2000, snapshotDate) },
     { question: btuQuestion(2000), answer: btuAnswer(stoves, 2000, snapshotDate) },
     { question: btuQuestion(1000), answer: btuAnswer(stoves, 1000, snapshotDate) },
     {

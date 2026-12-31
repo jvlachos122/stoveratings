@@ -117,6 +117,8 @@ test("the home page and footer link the browse path in server-rendered anchors",
   const footer = readFileSync(join(root, "src/components/Footer.astro"), "utf8");
   for (const href of [
     "/tools/heating-cost-calculator/",
+    "/tools/stove-size-calculator/",
+    "/firewood-moisture/",
     "/lookup/",
     "/compare/",
     "/most-efficient-wood-stoves/",

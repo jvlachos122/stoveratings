@@ -19,10 +19,15 @@ const description = metaDescription(sentences);
 assertMoistureCopy(moistureVisibleText(parts));
 ---
 
-<Base title="Firewood moisture" description={description} breadcrumbs={[{ href: "/", label: "Home" }, { href: MOISTURE_PAGE, label: "Firewood moisture" }]} jsonLd={[articleLd("Firewood moisture content from cited EPA, Forest Service, and extension pages", description, MOISTURE_PAGE, MOISTURE_RETRIEVED), faqLd(faqs)]}>
+<Base title="What moisture content should firewood be" description={description} breadcrumbs={[{ href: "/", label: "Home" }, { href: MOISTURE_PAGE, label: "Firewood moisture" }]} jsonLd={[articleLd("Firewood moisture content from cited EPA, Forest Service, and extension pages", description, MOISTURE_PAGE, MOISTURE_RETRIEVED), faqLd(faqs)]}>
   <div class="wrap">
-    <h1>Firewood moisture</h1>
+    <h1>What moisture content should firewood be</h1>
     <Answer sentences={sentences} />
+    <section id="moisture-example" aria-labelledby="moisture-example-heading">
+      <h2 id="moisture-example-heading">Worked example</h2>
+      {parts.example.sentences.map((sentence) => <p>{sentence}</p>)}
+      <p class="small">{parts.example.caption}. Sources retrieved {MOISTURE_RETRIEVED}.</p>
+    </section>
     <p>Sources retrieved {MOISTURE_RETRIEVED}. A short definition is at <a href="/glossary/#moisture-content">moisture content</a> in the glossary. This page does not name a meter brand or a seller.</p>
     <h2>Moisture figures</h2>
     <p>Where the cited pages do not use the same percent, each figure is listed with the page it came from. A basis of "Not stated" means that page does not say whether the percent is oven-dry basis or wet basis.</p>

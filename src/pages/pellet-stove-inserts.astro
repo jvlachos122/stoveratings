@@ -28,6 +28,10 @@ const description = metaDescription(sentences);
     <h1>{PELLET_INSERT_H1}</h1>
     <Answer sentences={sentences} />
     <p>These {lines} model lines cover {currentRows} currently certified EPA rows and {previousRows} previously certified EPA rows. Wood-stove names are on <a href="/wood-stove-inserts/">wood stove inserts</a>.</p>
+    <p>
+      The <a href="/tools/stove-size-calculator/">stove size calculator</a> compares a planning BTU/hr range with the heat output EPA listed.
+      The <a href="/tools/heating-cost-calculator/">heating cost calculator</a> uses the HHV efficiency EPA listed and the amount you enter per ton.
+    </p>
     <Sections sections={[
       { heading: "Currently certified pellet stove inserts", stoves: groups.current, caption: "Currently certified pellet-stove model lines whose names indicate an insert" },
       { heading: "Previously certified pellet stove inserts", stoves: groups.previous, caption: "Previously certified pellet-stove model lines whose names indicate an insert" },

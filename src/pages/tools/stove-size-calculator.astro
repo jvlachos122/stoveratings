@@ -26,6 +26,7 @@ import {
   planningSpan,
   sizeAnchor,
   sizeFaqs,
+  sizeWorkedExample,
 } from "../../lib/stove-size.js";
 
 const date = catalog.meta.snapshotDate;
@@ -37,14 +38,45 @@ const hasInserts = catalog.stoves.some((stove) => isSizingModel(stove) && stove.
 const sizeRows = commonSizeRows(catalog.stoves);
 const sentences = exampleAnswer(catalog.stoves, date);
 const faqs = sizeFaqs(catalog.stoves, date);
+const worked = sizeWorkedExample(catalog.stoves, date);
 const description = metaDescription(sentences);
 const bandCount = SIZE_BANDS.length;
 ---
 
-<Base title="Stove size calculator" description={description} breadcrumbs={[{ href: "/", label: "Home" }, { href: "/tools/stove-size-calculator/", label: "Stove size calculator" }]} jsonLd={[webAppLd("Stove size calculator", description, "/tools/stove-size-calculator/"), faqLd(faqs)]}>
+<Base title="What size wood stove do I need" description={description} breadcrumbs={[{ href: "/", label: "Home" }, { href: "/tools/stove-size-calculator/", label: "Stove size calculator" }]} jsonLd={[webAppLd("Stove size calculator", description, "/tools/stove-size-calculator/"), faqLd(faqs)]}>
   <div class="wrap">
-    <h1>Stove size calculator</h1>
+    <h1>What size wood stove do I need</h1>
     <Answer sentences={sentences} />
+    <section id="stove-size-example" aria-labelledby="stove-size-example-heading">
+      <h2 id="stove-size-example-heading">Worked example</h2>
+      {worked.sentences.map((sentence) => <p>{sentence}</p>)}
+      <div class="table-wrap">
+        <table>
+          <caption>{worked.caption}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Model line</th>
+              <th scope="col">EPA manufacturer</th>
+              <th scope="col" class="num">EPA heat output</th>
+              <th scope="col" class="num">HHV efficiency</th>
+            </tr>
+          </thead>
+          <tbody>
+            {worked.rows.map((stove) => {
+              const view = overlapRowView(stove);
+              return (
+                <tr>
+                  <th scope="row"><a href={view.href}>{view.model}</a></th>
+                  <td>{view.manufacturer}</td>
+                  <td class="num">{view.heat}</td>
+                  <td class="num">{view.efficiency}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
     <form id="size-form">
       <div class="filters">
         <label>Heated floor area (square feet)
