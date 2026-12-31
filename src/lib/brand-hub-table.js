@@ -11,7 +11,7 @@
 // Figures come from the committed catalog. This module does not fetch EPA.
 import { fireboxText, formatCount, formatNumber, heatText, statusLabel } from "./format.js";
 
-export const BRAND_HUB_SORT = "emission-asc";
+export const BRAND_HUB_SORT = "efficiency-desc";
 const BLANK_SUBTYPE = "__blank__";
 
 const SUBTYPE_LABELS = {
@@ -175,9 +175,10 @@ function compareListed(left, right, mode) {
 }
 
 export function compareBrandRows(left, right, mode = BRAND_HUB_SORT) {
-  const parsed = /^([a-z]+)-(asc|desc)$/.exec(mode || "");
-  const key = parsed ? parsed[1] : "efficiency";
-  const dir = parsed ? parsed[2] : "desc";
+  const parsed = /^([a-z]+)-(asc|desc)$/.exec(mode || BRAND_HUB_SORT);
+  const fallback = /^([a-z]+)-(asc|desc)$/.exec(BRAND_HUB_SORT);
+  const key = parsed ? parsed[1] : fallback[1];
+  const dir = parsed ? parsed[2] : fallback[2];
   if (key === "efficiency") {
     const efficiency = compareNumber(left.efficiency, right.efficiency, dir);
     if (efficiency) return efficiency;
@@ -314,7 +315,7 @@ export function brandHubFlags(rows) {
 }
 
 export function brandHubSortModes() {
-  const preferred = [BRAND_HUB_SORT, "efficiency-desc"];
+  const preferred = [BRAND_HUB_SORT, "emission-asc"];
   const first = preferred.map((value) => SORT_MODES.find((mode) => mode.value === value)).filter(Boolean);
   const rest = SORT_MODES.filter((mode) => !preferred.includes(mode.value));
   return [...first, ...rest];
@@ -424,6 +425,7 @@ export function brandHubFilterHelp(flags, status = "") {
   if (flags?.heat) parts.push("Heat output matches when the listed range overlaps the minimum and maximum.");
   if (flags?.firebox) parts.push("Firebox volume matches when the listed cubic feet are inside the minimum and maximum, including the ends.");
   if (flags?.subtype) parts.push("Subtype is the EPA subtype cell, not a word in the model name.");
+  parts.push("The table starts ordered by HHV efficiency, highest first, then by a lower emission rate.");
   parts.push("A blank cell does not match a number and is not zero. Model lines with that field blank stay under Not listed.");
   if (flags?.mixedEmission) {
     parts.push("The emission sort uses the listed number. It does not convert g/hr and lb/mmBTU.");

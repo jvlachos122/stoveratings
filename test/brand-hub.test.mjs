@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { brandHubAnswer, brandHubAnswerParts, brandHubComparisons, brandHubDescription, brandHubFacts, brandHubH1, brandHubTitle, technologyCounts, technologyPhrase } from "../src/lib/brand-hub-facts.js";
+import { brandHubAnswer, brandHubAnswerParts, brandHubComparisons, brandHubCountSentence, brandHubDescription, brandHubFacts, brandHubH1, brandHubTitle, technologyCounts, technologyPhrase } from "../src/lib/brand-hub-facts.js";
 import {
   BRAND_HUB_SORT,
   brandHubCaption,
@@ -138,8 +138,11 @@ test("answer-box numbers match an offline recompute, including historical-only b
     }
     const description = brandHubDescription(brand, lines, snapshotDate);
     assert.ok(description.length <= 180, `${slug} ${description.length}`);
+    assert.ok(description.length >= 40, `${slug} ${description.length}`);
+    assert.match(description, /HHV efficiency|highest first/);
     assert.ok(description.includes(formatCount(facts.current)), slug);
     assert.ok(description.includes(formatCount(facts.previous)), slug);
+    assert.equal(brandHubCountSentence(lines), `This hub lists ${formatCount(facts.current)} currently certified model ${facts.current === 1 ? "line" : "lines"} and ${formatCount(facts.previous)} previously certified model ${facts.previous === 1 ? "line" : "lines"}.`);
     if (facts.historicalOnly) assert.match(description, /not listed/i);
     else if (facts.lowest) assert.ok(description.includes(formatNumber(facts.lowest.value, 3)), slug);
     else assert.match(description, /not listed/i);
@@ -396,9 +399,10 @@ test("the certification filter hides the other status and a blank firebox is not
     },
   ];
   const rows = brandHubRows(lines);
-  assert.equal(rows[0].stove.model, "Previous Line");
-  assert.equal(brandHubRowView(rows[0], true).efficiency, "Not listed");
-  assert.match(brandHubCaption("Example", BRAND_HUB_SORT), /lowest emission rate first/);
+  assert.equal(BRAND_HUB_SORT, "efficiency-desc");
+  assert.equal(rows[0].stove.model, "Current Line");
+  assert.equal(brandHubRowView(rows[1], true).efficiency, "Not listed");
+  assert.match(brandHubCaption("Example", BRAND_HUB_SORT), /highest HHV efficiency first/);
   assert.doesNotMatch(brandHubCaption("Example", "efficiency-desc"), banned);
 
   const elements = new Map();
@@ -479,8 +483,8 @@ test("the certification filter hides the other status and a blank firebox is not
   }
   mountBrandHubTable(doc);
   const visible = () => body.children.filter((node) => node.tag === "tr" && !node.hidden).map((node) => node.getAttribute("data-model"));
-  assert.deepEqual(visible(), ["Previous Line", "Current Line"]);
-  assert.match(caption.textContent, /Example model lines, lowest emission rate first/);
+  assert.deepEqual(visible(), ["Current Line", "Previous Line"]);
+  assert.match(caption.textContent, /Example model lines, highest HHV efficiency first/);
   certification.value = "current";
   certification.dispatch("change");
   assert.deepEqual(visible(), ["Current Line"]);
@@ -494,4 +498,73 @@ test("the certification filter hides the other status and a blank firebox is not
   assert.equal(unreportedBody.children.some((node) => node.getAttribute("data-model") === "Previous Line"), true);
   assert.equal(unreportedSection.hidden, false);
   assert.equal(empty.hidden, true);
+});
+
+test("Vermont Castings, Morso, and Blaze King tables follow HHV efficiency then g/hr from the snapshot", () => {
+  assert.equal(BRAND_HUB_SORT, "efficiency-desc");
+  for (const slug of ["vermont-castings", "morso", "blaze-king"]) {
+    const lines = linesFor(slug);
+    const current = lines.filter((stove) => stove.current);
+    const previous = lines.filter((stove) => !stove.current);
+    const facts = recompute(lines);
+    assert.equal(facts.current, current.length, slug);
+    assert.equal(facts.previous, previous.length, slug);
+    assert.equal(
+      brandHubCountSentence(lines),
+      `This hub lists ${formatCount(current.length)} currently certified model ${current.length === 1 ? "line" : "lines"} and ${formatCount(previous.length)} previously certified model ${previous.length === 1 ? "line" : "lines"}.`,
+    );
+    for (const group of [current, previous]) {
+      if (!group.length) continue;
+      const ordered = brandHubRows(group).map((row) => row.stove);
+      const expected = [...group].sort((left, right) => {
+        const leftEff = left.efficiency;
+        const rightEff = right.efficiency;
+        if (leftEff == null || rightEff == null) {
+          if (leftEff == null && rightEff == null) {
+            // keep going to emission
+          } else return leftEff == null ? 1 : -1;
+        } else if (leftEff !== rightEff) return rightEff - leftEff;
+        const leftEm = left.emission == null ? 999 : left.emission;
+        const rightEm = right.emission == null ? 999 : right.emission;
+        if (leftEm !== rightEm) return leftEm - rightEm;
+        return left.model.localeCompare(right.model);
+      });
+      assert.deepEqual(ordered.map((stove) => stove.id), expected.map((stove) => stove.id), slug);
+      for (let index = 1; index < ordered.length; index += 1) {
+        const prev = ordered[index - 1];
+        const next = ordered[index];
+        if (prev.efficiency != null && next.efficiency != null) {
+          assert.ok(prev.efficiency >= next.efficiency, `${slug} ${prev.model}`);
+          if (prev.efficiency === next.efficiency && prev.emission != null && next.emission != null) {
+            assert.ok(prev.emission <= next.emission, `${slug} ${prev.model}`);
+          }
+        }
+      }
+    }
+    const description = brandHubDescription(brands.find((brand) => brand.slug === slug), lines, snapshotDate);
+    assert.ok(description.length <= 180, description);
+    assert.match(description, /HHV efficiency/);
+    assert.doesNotMatch(description, banned);
+  }
+  const page = read("src/pages/brands/[brand].astro");
+  const table = read("src/components/BrandHubTable.astro");
+  assert.match(page, /brandHubCountSentence/);
+  assert.match(page, /brand-hub-counts/);
+  assert.match(table, /aria-sort="descending"/);
+  assert.match(table, /data-sort="efficiency"/);
+  assert.match(read("src/lib/brand-hub-table.js"), /BRAND_HUB_SORT = "efficiency-desc"/);
+});
+
+test("model pages and the efficiency list link brand hubs from committed brand slugs", () => {
+  const modelPage = read("src/pages/stoves/[manufacturer]/[model].astro");
+  const efficiencyPage = read("src/pages/most-efficient-wood-stoves.astro");
+  assert.match(modelPage, /model-brand-hubs/);
+  assert.match(modelPage, /stove\.brandSlugs/);
+  assert.match(efficiencyPage, /efficiencyBrandHubs/);
+  assert.match(efficiencyPage, /Brand hubs on this list/);
+  const vermont = stoves.find((stove) => stove.current && stove.brandSlugs.includes("vermont-castings"));
+  const morso = stoves.find((stove) => stove.current && stove.brandSlugs.includes("morso"));
+  const blaze = stoves.find((stove) => stove.current && stove.brandSlugs.includes("blaze-king"));
+  assert.ok(vermont && morso && blaze);
+  assert.equal(vermont.brandSlugs.includes("vermont-castings"), true);
 });

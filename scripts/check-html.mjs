@@ -69,7 +69,8 @@ import {
   isOfficialBurnUrl,
 } from "../src/lib/burn-rules.js";
 import { catalog, stovesForBrand } from "../src/lib/catalog.js";
-import { brandHubAnswer, brandHubAnswerParts, brandHubDescription, brandHubH1, brandHubTitle } from "../src/lib/brand-hub-facts.js";
+import { brandHubAnswer, brandHubAnswerParts, brandHubCountSentence, brandHubDescription, brandHubH1, brandHubTitle } from "../src/lib/brand-hub-facts.js";
+import { brandHubRows } from "../src/lib/brand-hub-table.js";
 import {
   brandFamilyCaption,
   brandsUnderParent,
@@ -83,6 +84,7 @@ import {
   insertRowView,
 } from "../src/lib/insert-finder.js";
 import {
+  efficiencyBrandHubs,
   efficiencyFinderSentences,
   efficiencyRowView,
   efficiencyRows,
@@ -1194,6 +1196,12 @@ else if (files.some((file) => file.includes("/tools/efficiency-finder/") || file
   if (!html.includes(">Not reported<")) errors.push("efficiency: missing Not reported heading");
   if (!html.includes('href="/tools/stove-size-calculator/">Fits my space</a>')) errors.push("efficiency: fits my space link");
   if (!html.includes('href="/tools/firebox-log-length/"')) errors.push("efficiency: firebox log link");
+  const brandHubs = efficiencyBrandHubs(rows, catalog.brandBySlug);
+  if (!html.includes('id="efficiency-brand-hubs"')) errors.push("efficiency: brand hub list missing");
+  if (!html.includes("Brand hubs on this list")) errors.push("efficiency: brand hub heading missing");
+  for (const brand of brandHubs) {
+    if (!html.includes(`href="${brand.url}"`)) errors.push(`efficiency: missing brand hub ${brand.url}`);
+  }
   if (!html.includes("<noscript>")) errors.push("efficiency: noscript");
   const expectedSponsored = LOGOX.enabled
     ? LOGOX_PLACEMENTS.filter((item) => item.path === "/most-efficient-wood-stoves/").length
@@ -1677,7 +1685,11 @@ for (const brand of catalog.brands) {
   if (!html.includes(`<title>${title}</title>`)) errors.push(`${brand.url}: title`);
   if (!html.includes(`<h1>${brandHubH1(brand, lines)}</h1>`)) errors.push(`${brand.url}: h1`);
   if (!html.includes(`content="${description}"`)) errors.push(`${brand.url}: description`);
+  if (description.length > 180) errors.push(`${brand.url}: description length ${description.length}`);
   if (!html.includes('class="answer"')) errors.push(`${brand.url}: answer box`);
+  const countSentence = brandHubCountSentence(lines);
+  if (!html.includes(countSentence)) errors.push(`${brand.url}: certified counts`);
+  const countsAt = html.indexOf('id="brand-hub-counts"');
   const answer = html.match(/<div class="answer">([\s\S]*?)<\/div>/);
   const paragraphs = answer ? answer[1].match(/<p>/g) : [];
   if (!paragraphs || paragraphs.length < 1 || paragraphs.length > 2) errors.push(`${brand.url}: answer box sentences`);
@@ -1699,6 +1711,8 @@ for (const brand of catalog.brands) {
   const previousAt = html.indexOf('id="brand-hub-previous-table"');
   const firstTable = [tableAt, previousAt].filter((index) => index >= 0).sort((a, b) => a - b)[0];
   if (answerAt < 0 || firstTable == null || firstTable < answerAt) errors.push(`${brand.url}: answer box is not before the table`);
+  if (countsAt < 0 || countsAt < answerAt) errors.push(`${brand.url}: certified counts are not after the answer`);
+  if (firstTable != null && countsAt > firstTable) errors.push(`${brand.url}: certified counts are not before the table`);
   const familyRows = brandsUnderParent(brand, catalog.stoves, catalog.brands);
   const familyHubs = filedUnderHubs(brand, catalog.stoves, catalog.brands);
   const familyParts = filedUnderParts(brand, familyHubs, catalog.meta.snapshotDate);
@@ -1742,9 +1756,14 @@ for (const brand of catalog.brands) {
     const table = html.match(/<table id="brand-hub-finder-table"[\s\S]*?<\/table>/);
     if (!table) errors.push(`${brand.url}: current table missing`);
     else if (!table[0].includes("<caption") || !table[0].includes("Currently certified")) errors.push(`${brand.url}: current caption missing`);
+    else if (!table[0].includes("highest HHV efficiency first")) errors.push(`${brand.url}: current caption sort`);
+    else if (!table[0].includes('data-sort-key="efficiency" aria-sort="descending"')) errors.push(`${brand.url}: current efficiency sort`);
     const body = html.match(/<tbody id="brand-hub-finder-rows">([\s\S]*?)<\/tbody>/);
     const rendered = body ? body[1].match(/<tr\b/g) || [] : [];
     if (rendered.length !== currentLines.length) errors.push(`${brand.url}: ${rendered.length} current rows != ${currentLines.length}`);
+    const currentOrder = body ? [...body[1].matchAll(/href="(\/stoves\/[^"]+)"/g)].map((match) => match[1]) : [];
+    const expectedCurrent = brandHubRows(currentLines).map((row) => row.stove.url);
+    if (currentOrder.join("\n") !== expectedCurrent.join("\n")) errors.push(`${brand.url}: current table order`);
     const unreported = html.match(/<tbody id="brand-hub-finder-unreported-rows">([\s\S]*?)<\/tbody>/);
     const unreportedRows = unreported ? unreported[1].match(/<tr\b/g) || [] : [];
     if (!unreported || unreportedRows.length !== 0) errors.push(`${brand.url}: unreported table is not an empty no-JS bucket`);
@@ -1753,9 +1772,13 @@ for (const brand of catalog.brands) {
     const table = html.match(/<table id="brand-hub-previous-table"[\s\S]*?<\/table>/);
     if (!table) errors.push(`${brand.url}: previous table missing`);
     else if (!table[0].includes("<caption") || !table[0].includes("Previously certified")) errors.push(`${brand.url}: previous caption missing`);
+    else if (!table[0].includes("highest HHV efficiency first")) errors.push(`${brand.url}: previous caption sort`);
     const body = html.match(/<tbody id="brand-hub-previous-rows">([\s\S]*?)<\/tbody>/);
     const rendered = body ? body[1].match(/<tr\b/g) || [] : [];
     if (rendered.length !== previousLines.length) errors.push(`${brand.url}: ${rendered.length} previous rows != ${previousLines.length}`);
+    const previousOrder = body ? [...body[1].matchAll(/href="(\/stoves\/[^"]+)"/g)].map((match) => match[1]) : [];
+    const expectedPrevious = brandHubRows(previousLines).map((row) => row.stove.url);
+    if (previousOrder.join("\n") !== expectedPrevious.join("\n")) errors.push(`${brand.url}: previous table order`);
   }
   for (const stove of lines) {
     if (!html.includes(`href="${stove.url}"`)) errors.push(`${brand.url}: missing ${stove.url}`);
@@ -1784,6 +1807,22 @@ for (const brand of catalog.brands) {
       }
     }
   }
+}
+
+for (const slug of ["vermont-castings", "morso", "blaze-king"]) {
+  const stove = catalog.stoves.find((item) => item.current && (item.brandSlugs || []).includes(slug));
+  if (!stove) {
+    errors.push(`model page missing current ${slug} line`);
+    continue;
+  }
+  const file = join(dist, stove.url.slice(1), "index.html");
+  if (!existsSync(file)) {
+    errors.push(`model page missing ${stove.url}`);
+    continue;
+  }
+  const html = decodeHtml(readFileSync(file, "utf8"));
+  if (!html.includes('id="model-brand-hubs"')) errors.push(`${stove.url}: brand hub link missing`);
+  if (!html.includes(`href="/brands/${slug}/"`)) errors.push(`${stove.url}: missing /brands/${slug}/`);
 }
 
 let reported = 0;
