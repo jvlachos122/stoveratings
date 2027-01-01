@@ -21,7 +21,7 @@ function csvRows(name) {
 test("launch snapshot row counts match the committed exports", () => {
   const stats = readJson("stats.json");
   const meta = readJson("meta.json");
-  assert.equal(meta.snapshotDate, "2026-12-01");
+  assert.equal(meta.snapshotDate, "2027-01-01");
   assert.equal(stats.rows.roomAll, 1444);
   assert.equal(stats.rows.roomCurrent, 265);
   assert.equal(stats.rows.centralAll, 192);
@@ -30,7 +30,7 @@ test("launch snapshot row counts match the committed exports", () => {
   assert.equal(stats.rows.roomCurrent, csvRows("rh_inprod.csv"));
   assert.equal(stats.rows.centralAll, csvRows("wh_all.csv"));
   assert.equal(stats.rows.centralCurrent, csvRows("wh_inprod.csv"));
-  assert.equal(readFileSync(join(root, "data/raw/SNAPSHOT_DATE"), "utf8").trim(), "2026-12-01");
+  assert.equal(readFileSync(join(root, "data/raw/SNAPSHOT_DATE"), "utf8").trim(), "2027-01-01");
   assert.equal(stats.nsps.roomCurrentYes, 265);
   assert.equal(stats.nsps.roomCurrentNo, 0);
   assert.equal(stats.nsps.roomAllYes, 418);
@@ -45,6 +45,22 @@ test("launch snapshot row counts match the committed exports", () => {
   assert.equal(fbx.co, 0.217);
   assert.equal(fbx.btuLow, 16320);
   assert.equal(fbx.btuHigh, 29464);
+  const sr = stoves.find((stove) => stove.manufacturer === "Stove Builder International, Inc." && stove.model === "SR-3.2 Series: St-Louis, Helia, Elevate, Chambly, HEA200");
+  assert.ok(sr);
+  assert.equal(sr.model.includes("&#x3a;"), false);
+  assert.equal(sr.modelSlug, "sr-3-2-series-st-louis-helia-elevate-chambly-hea200");
+  assert.equal(sr.url, "/stoves/stove-builder-international-inc/sr-3-2-series-st-louis-helia-elevate-chambly-hea200/");
+  assert.equal(sr.firebox, 1.9);
+  assert.equal(sr.fuel, "Cord Wood");
+  assert.equal(sr.emission, 1.8);
+  assert.equal(sr.efficiency, 76);
+  assert.equal(sr.co, 1.4);
+  assert.equal(sr.btuLow, 29605);
+  assert.equal(sr.btuHigh, 83857);
+  assert.equal(sr.tests.length, 1);
+  assert.equal(sr.tests[0].firebox, 1.9);
+  assert.equal(sr.tests[0].fuel, "Cord Wood");
+  assert.equal(sr.tests[0].testMethod, "Alternate Test Method Used");
 });
 
 test("blank EPA cells stay null and current rows use the right units", () => {

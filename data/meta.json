@@ -1,5 +1,5 @@
 {
-  "snapshotDate": "2026-12-01",
+  "snapshotDate": "2027-01-01",
   "source": "EPA Certified Wood Heater Database",
   "sourceUrl": "https://www.epa.gov/compliance/epa-certified-wood-heater-database",
   "license": "Public domain (U.S. government work)",
@@ -10,6 +10,6 @@
     "centralAll": 192,
     "centralCurrent": 41
   },
-  "contentHash": "8c4da266a81d24a5950694b694d4f302e2e39f0e38220339b9f2398ea8559582",
+  "contentHash": "36c11c23676b3819f13ef7c182ad94356ab0ade184acc6343d272c72ab8643be",
   "note": "Parsed from files committed in data/raw. This build did not contact cfpub.epa.gov."
 }
