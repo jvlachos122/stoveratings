@@ -318,10 +318,11 @@ test("recorded hub merges come only from slugs in the history file", () => {
 
 test("the committed EPA files match stoves.json and keep the 2026-10-23 export", () => {
   const snapshots = loadCommittedSnapshots(root);
-  assert.equal(snapshots.length, 3);
+  assert.equal(snapshots.length, 4);
   assert.equal(snapshots[0].date, "2026-10-23");
   assert.equal(snapshots[1].date, "2026-11-15");
   assert.equal(snapshots[2].date, "2026-12-01");
+  assert.equal(snapshots[3].date, "2027-01-01");
   const expectedRows = {
     "rh_all.csv": 1444,
     "rh_inprod.csv": 265,
@@ -334,7 +335,7 @@ test("the committed EPA files match stoves.json and keep the 2026-10-23 export",
   }
 
   const stoves = JSON.parse(readFileSync(join(root, "data/stoves.json"), "utf8"));
-  const latest = snapshots[2];
+  const latest = snapshots[3];
   const byKey = new Map(latest.lines.map((line) => [`${line.category}\0${line.manufacturer}\0${line.model}`, line]));
   assert.equal(byKey.size, stoves.length);
   assert.equal(latest.modelLines, 1602);
@@ -357,6 +358,7 @@ test("the committed EPA files match stoves.json and keep the 2026-10-23 export",
   });
   assert.deepEqual(snapshots[0].counts, latest.counts);
   assert.deepEqual(snapshots[1].counts, latest.counts);
+  assert.deepEqual(snapshots[2].counts, latest.counts);
   const chips = latest.lines.find((line) => line.model === "Farrington 12");
   assert.equal(chips.fuel, "Wood Chips");
   assert.equal(chips.fuelClass, "wood");
@@ -364,11 +366,13 @@ test("the committed EPA files match stoves.json and keep the 2026-10-23 export",
   const report = loadChangelog(root);
   assert.equal(report.comparable, true);
   assert.equal(report.firstSnapshot, false);
-  assert.equal(report.intervals.length, 2);
+  assert.equal(report.intervals.length, 3);
   assert.equal(report.intervals[0].fromDate, "2026-10-23");
   assert.equal(report.intervals[0].toDate, "2026-11-15");
   assert.equal(report.intervals[1].fromDate, "2026-11-15");
   assert.equal(report.intervals[1].toDate, "2026-12-01");
+  assert.equal(report.intervals[2].fromDate, "2026-12-01");
+  assert.equal(report.intervals[2].toDate, "2027-01-01");
   for (const interval of report.intervals) {
     assert.equal(interval.added.length, 0);
     assert.equal(interval.newlyCurrent.length, 0);
@@ -379,13 +383,13 @@ test("the committed EPA files match stoves.json and keep the 2026-10-23 export",
   assert.equal(report.answer.length, 3);
   assert.equal(
     report.answer[0],
-    "The latest snapshot is 2026-12-01. EPA lists 305 model lines as currently certified on 2026-12-01 (177 wood and 128 pellet, room and central heaters together).",
+    "The latest snapshot is 2027-01-01. EPA lists 305 model lines as currently certified on 2027-01-01 (177 wood and 128 pellet, room and central heaters together).",
   );
   assert.equal(
     report.answer[1],
-    "Compared with 2026-11-15, 0 model lines were added, 0 moved from currently certified to previously listed, and 0 have a changed emission, efficiency, or manufacturer string.",
+    "Compared with 2026-12-01, 0 model lines were added, 0 moved from currently certified to previously listed, and 0 have a changed emission, efficiency, or manufacturer string.",
   );
-  assert.equal(report.answer[2], "Source: EPA Certified Wood Heater Database, snapshots 2026-11-15 and 2026-12-01.");
+  assert.equal(report.answer[2], "Source: EPA Certified Wood Heater Database, snapshots 2026-12-01 and 2027-01-01.");
   assert.equal(report.merges.length, 10);
   assert.equal(report.merges.every((merge) => merge.recordedName === merge.fromName), true);
 });
